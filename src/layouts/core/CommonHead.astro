@@ -1,0 +1,37 @@
+---
+interface Props {
+    title: String;
+}
+const { title } = Astro.props;
+---
+
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" href="/favicon.ico" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="generator" content={Astro.generator} />
+        <link rel="stylesheet" href="/src/styles/global.css" />
+        <title>{title}</title>
+        <script is:inline>
+            const mediaQuery = window.matchMedia(
+                "(prefers-color-scheme: dark)",
+            );
+
+            const updateTheme = () => {
+                document.documentElement.classList.toggle(
+                    "dark",
+                    mediaQuery.matches,
+                );
+            };
+
+            updateTheme();
+
+            mediaQuery.addEventListener("change", updateTheme);
+        </script>
+    </head>
+    <body class="bg-background">
+        <slot />
+    </body>
+</html>
