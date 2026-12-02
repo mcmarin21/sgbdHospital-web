@@ -1,7 +1,18 @@
 ---
 import CommonHead from "@/layouts/core/CommonHead.astro";
+import Header from "@/components/Header.astro";
+import Hero from "@/components/Hero.astro";
+import Especialidades from "@/components/Especialidades.astro";
+import Nosotros from "@/components/Nosotros.astro";
+import Footer from "@/components/Footer.astro";
 ---
 
-<CommonHead title={"Index"}>
-    <h1>Astro</h1>
+<CommonHead title="Hospital General Dr. Carlos Fernando Delgado Reyes">
+    <Header />
+    <main>
+        <Hero />
+        <Especialidades />
+        <Nosotros />
+    </main>
+    <Footer />
 </CommonHead>

@@ -1,0 +1,58 @@
+---
+import {
+    IconAward,
+    IconCalendarCheck,
+    IconMicroscope,
+    IconHospital,
+} from "@tabler/icons-react";
+
+const razones = [
+    {
+        icono: IconAward,
+        titulo: "Experiencia médica",
+        texto: "Especialistas comprometidos con la mejor práctica clínica.",
+    },
+    {
+        icono: IconCalendarCheck,
+        titulo: "Citas sin complicaciones",
+        texto: "Crea tu cuenta y gestiona tus consultas en minutos.",
+    },
+    {
+        icono: IconMicroscope,
+        titulo: "Diagnóstico oportuno",
+        texto: "Apoyo de estudios para decisiones médicas acertadas.",
+    },
+    {
+        icono: IconHospital,
+        titulo: "Instalaciones cómodas",
+        texto: "Espacios limpios, accesibles y pensados para ti.",
+    },
+];
+---
+
+<section id="nosotros" class="scroll-mt-20 border-y bg-muted/50 py-20 md:py-24">
+    <div class="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:items-center">
+        <div>
+            <p class="text-sm font-semibold uppercase tracking-wider text-primary">
+                Nosotros
+            </p>
+            <h2 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+                Tu salud, nuestra prioridad
+            </h2>
+            <p class="mt-4 text-muted-foreground">
+                Somos un hospital general enfocado en la consulta externa de
+                especialidades. Nuestro objetivo es ofrecer atención médica de
+                calidad, accesible y con un trato digno para cada paciente.
+            </p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            {razones.map(({ icono: Icono, titulo, texto }) => (
+                <div class="rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
+                    <Icono className="size-6 text-primary" />
+                    <h3 class="mt-4 font-semibold">{titulo}</h3>
+                    <p class="mt-2 text-sm text-muted-foreground">{texto}</p>
+                </div>
+            ))}
+        </div>
+    </div>
+</section>
