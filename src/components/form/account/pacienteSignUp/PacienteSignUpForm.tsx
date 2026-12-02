@@ -65,7 +65,7 @@ function Campos({
   )
 }
 
-export default function RegistroPacienteForm() {
+export default function PacienteSignUpForm() {
   const [paciente, setPaciente] = useState<Record<string, string>>({})
   const [direccion, setDireccion] = useState<Record<string, string>>({})
   const [tipoSangre, setTipoSangre] = useState("")
