@@ -1,7 +1,7 @@
 import { defineAction } from "astro:actions";
 import { z } from "astro/zod";
 
-const { API_URL } = import.meta.env.API_URL
+const API_URL = import.meta.env.API_URL
 
 export const paciente = {
   signup: defineAction({
