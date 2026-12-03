@@ -1,0 +1,17 @@
+---
+interface Props {
+    title: String;
+}
+const { title } = Astro.props;
+import CommonHead from "./core/CommonHead.astro";
+import Header from "@/models/core/Header.astro";
+import Footer from "@/models/core/Footer.astro";
+---
+
+<CommonHead title={title}>
+    <Header />
+    <main>
+        <slot />
+    </main>
+    <Footer />
+</CommonHead>

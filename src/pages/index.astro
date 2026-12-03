@@ -1,9 +1,7 @@
 ---
-import CommonHead from "@/layouts/core/CommonHead.astro";
-import Header from "@/models/common/Header.astro";
 import { IconClock, IconShieldCheck, IconUsers } from "@tabler/icons-react";
 import { especialidades } from "@/data/especialidades";
-import Footer from "@/models/common/Footer.astro";
+import PromoLayout from "@/layouts/PromoLayout.astro";
 import {
     IconAward,
     IconCalendarCheck,
@@ -35,134 +33,126 @@ const razones = [
 ];
 ---
 
-<CommonHead title="Hospital General Dr. Carlos Fernando Delgado Reyes">
-    <Header />
-    <main>
-        <section class="relative overflow-hidden border-b">
-            <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,var(--color-primary)/12%,transparent_60%)]"></div>
-            <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 md:py-28 lg:grid-cols-[1.2fr_1fr]">
-                <div>
-                    <span class="inline-flex items-center gap-2 rounded-full border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
-                        <span class="size-2 rounded-full bg-primary"></span>
-                        Consulta externa de especialidades
+<PromoLayout title="Hospital General Dr. Carlos Fernando Delgado Reyes">
+    <section class="relative overflow-hidden border-b">
+        <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,var(--color-primary)/12%,transparent_60%)]"></div>
+        <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 md:py-28 lg:grid-cols-[1.2fr_1fr]">
+            <div>
+                <span class="inline-flex items-center gap-2 rounded-full border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
+                    <span class="size-2 rounded-full bg-primary"></span>
+                    Consulta externa de especialidades
+                </span>
+                <h1 class="mt-6 text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+                    Atención médica cercana, con{" "}
+                    <span class="text-primary">10 especialidades</span> en un
+                    solo lugar
+                </h1>
+                <p class="mt-6 max-w-xl text-lg text-muted-foreground text-pretty">
+                    En el Hospital General Dr. Carlos Fernando Delgado Reyes te
+                    acompañamos con médicos especialistas, trato humano y
+                    seguimiento puntual de tu salud y la de tu familia.
+                </p>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+                <div class="flex items-start gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-sm">
+                    <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <IconUsers className="size-5" />
                     </span>
-                    <h1 class="mt-6 text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-                        Atención médica cercana, con{" "}
-                        <span class="text-primary">10 especialidades</span> en
-                        un solo lugar
-                    </h1>
-                    <p class="mt-6 max-w-xl text-lg text-muted-foreground text-pretty">
-                        En el Hospital General Dr. Carlos Fernando Delgado Reyes
-                        te acompañamos con médicos especialistas, trato humano y
-                        seguimiento puntual de tu salud y la de tu familia.
-                    </p>
+                    <div>
+                        <p class="font-semibold">Especialistas certificados</p>
+                        <p class="text-sm text-muted-foreground">
+                            Médicos con experiencia en cada área.
+                        </p>
+                    </div>
                 </div>
-
-                <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-                    <div class="flex items-start gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-sm">
-                        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <IconUsers className="size-5" />
-                        </span>
-                        <div>
-                            <p class="font-semibold">
-                                Especialistas certificados
-                            </p>
-                            <p class="text-sm text-muted-foreground">
-                                Médicos con experiencia en cada área.
-                            </p>
-                        </div>
+                <div class="flex items-start gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-sm">
+                    <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <IconClock className="size-5" />
+                    </span>
+                    <div>
+                        <p class="font-semibold">Citas en línea</p>
+                        <p class="text-sm text-muted-foreground">
+                            Agenda y consulta tu historial desde tu cuenta.
+                        </p>
                     </div>
-                    <div class="flex items-start gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-sm">
-                        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <IconClock className="size-5" />
-                        </span>
-                        <div>
-                            <p class="font-semibold">Citas en línea</p>
-                            <p class="text-sm text-muted-foreground">
-                                Agenda y consulta tu historial desde tu cuenta.
-                            </p>
-                        </div>
-                    </div>
-                    <div class="flex items-start gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-sm">
-                        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <IconShieldCheck className="size-5" />
-                        </span>
-                        <div>
-                            <p class="font-semibold">Atención segura</p>
-                            <p class="text-sm text-muted-foreground">
-                                Protocolos clínicos y confidencialidad.
-                            </p>
-                        </div>
+                </div>
+                <div class="flex items-start gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-sm">
+                    <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <IconShieldCheck className="size-5" />
+                    </span>
+                    <div>
+                        <p class="font-semibold">Atención segura</p>
+                        <p class="text-sm text-muted-foreground">
+                            Protocolos clínicos y confidencialidad.
+                        </p>
                     </div>
                 </div>
             </div>
-        </section>
-        <section id="especialidades" class="scroll-mt-20 py-20 md:py-24">
-            <div class="mx-auto max-w-6xl px-4 sm:px-6">
-                <div class="mx-auto max-w-2xl text-center">
-                    <p class="text-sm font-semibold uppercase tracking-wider text-primary">
-                        Especialidades
-                    </p>
-                    <h2 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                        Consultas para cada necesidad
-                    </h2>
-                    <p class="mt-4 text-muted-foreground">
-                        Contamos con especialistas en diez áreas médicas para
-                        brindarte una atención completa.
-                    </p>
-                </div>
-
-                <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                    {especialidades.map(
-                        ({ nombre, descripcion, icono: Icono }) => (
-                            <li class="group flex flex-col gap-4 rounded-xl border bg-card p-6 text-card-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/50">
-                                <span class="flex size-12 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                                    <Icono className="size-6" />
-                                </span>
-                                <div>
-                                    <h3 class="font-semibold">{nombre}</h3>
-                                    <p class="mt-2 text-sm text-muted-foreground">
-                                        {descripcion}
-                                    </p>
-                                </div>
-                            </li>
-                        ),
-                    )}
-                </ul>
+        </div>
+    </section>
+    <section id="especialidades" class="scroll-mt-20 py-20 md:py-24">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+            <div class="mx-auto max-w-2xl text-center">
+                <p class="text-sm font-semibold uppercase tracking-wider text-primary">
+                    Especialidades
+                </p>
+                <h2 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+                    Consultas para cada necesidad
+                </h2>
+                <p class="mt-4 text-muted-foreground">
+                    Contamos con especialistas en diez áreas médicas para
+                    brindarte una atención completa.
+                </p>
             </div>
-        </section>
-        <section
-            id="nosotros"
-            class="scroll-mt-20 border-y bg-muted/50 py-20 md:py-24"
-        >
-            <div class="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:items-center">
-                <div>
-                    <p class="text-sm font-semibold uppercase tracking-wider text-primary">
-                        Nosotros
-                    </p>
-                    <h2 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                        Tu salud, nuestra prioridad
-                    </h2>
-                    <p class="mt-4 text-muted-foreground">
-                        Somos un hospital general enfocado en la consulta
-                        externa de especialidades. Nuestro objetivo es ofrecer
-                        atención médica de calidad, accesible y con un trato
-                        digno para cada paciente.
-                    </p>
-                </div>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    {razones.map(({ icono: Icono, titulo, texto }) => (
-                        <div class="rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
-                            <Icono className="size-6 text-primary" />
-                            <h3 class="mt-4 font-semibold">{titulo}</h3>
+
+            <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                {especialidades.map(({ nombre, descripcion, icono: Icono }) => (
+                    <li class="group flex flex-col gap-4 rounded-xl border bg-card p-6 text-card-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/50">
+                        <span class="flex size-12 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                            <Icono className="size-6" />
+                        </span>
+                        <div>
+                            <h3 class="font-semibold">{nombre}</h3>
                             <p class="mt-2 text-sm text-muted-foreground">
-                                {texto}
+                                {descripcion}
                             </p>
                         </div>
-                    ))}
-                </div>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    </section>
+    <section
+        id="nosotros"
+        class="scroll-mt-20 border-y bg-muted/50 py-20 md:py-24"
+    >
+        <div class="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:items-center">
+            <div>
+                <p class="text-sm font-semibold uppercase tracking-wider text-primary">
+                    Nosotros
+                </p>
+                <h2 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+                    Tu salud, nuestra prioridad
+                </h2>
+                <p class="mt-4 text-muted-foreground">
+                    Somos un hospital general enfocado en la consulta externa de
+                    especialidades. Nuestro objetivo es ofrecer atención médica
+                    de calidad, accesible y con un trato digno para cada
+                    paciente.
+                </p>
             </div>
-        </section>
-    </main>
-    <Footer />
-</CommonHead>
+            <div class="grid gap-4 sm:grid-cols-2">
+                {razones.map(({ icono: Icono, titulo, texto }) => (
+                    <div class="rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
+                        <Icono className="size-6 text-primary" />
+                        <h3 class="mt-4 font-semibold">{titulo}</h3>
+                        <p class="mt-2 text-sm text-muted-foreground">
+                            {texto}
+                        </p>
+                    </div>
+                ))}
+            </div>
+        </div>
+    </section>
+</PromoLayout>
