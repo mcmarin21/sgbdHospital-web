@@ -152,13 +152,6 @@ export function MultiStepForm<T extends FieldValues>({
         else void goNext()
     }
 
-    const restart = () => {
-        form.reset(defaultValues)
-        setStatus("idle")
-        setErrorMessage(null)
-        goTo(0)
-    }
-
     const submitting = status === "submitting"
 
     return (
