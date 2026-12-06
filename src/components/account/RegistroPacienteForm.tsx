@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Button } from "@/components/core/ui/button"
+import { Input } from "@/components/core/ui/input"
+import { Label } from "@/components/core/ui/label"
 
 const API_URL = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8080"
 
