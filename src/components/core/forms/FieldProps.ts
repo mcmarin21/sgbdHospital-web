@@ -10,8 +10,3 @@ export interface BaseFieldProps {
     className?: string
     disabled?: boolean
 }
-
-export interface Option {
-    label: string
-    value: string
-}

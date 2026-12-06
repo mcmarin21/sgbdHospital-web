@@ -2,7 +2,7 @@ import {Controller, useFormContext} from "react-hook-form";
 import React from "react";
 import {Field, FieldDescription, FieldError, FieldLabel} from "@/components/core/ui/field.tsx";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/core/ui/select.tsx";
-import type {BaseFieldProps, Option} from "@/components/core/forms/Fields.tsx";
+import type {BaseFieldProps, Option} from "@/components/core/forms/FieldProps";
 
 export interface SelectFieldProps extends BaseFieldProps {
     options: Option[]
