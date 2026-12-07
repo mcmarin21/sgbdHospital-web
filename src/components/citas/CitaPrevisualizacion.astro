@@ -1,4 +1,5 @@
 ---
+import { IconBuilding } from "@tabler/icons-react";
 import { buttonVariants } from "../core/ui/button";
 
 interface Props {
@@ -34,22 +35,16 @@ const { doctorName, date, time, floor, roomNumber, specialty, id } =
 	</div>
 
 	<!-- Información secundaria -->
-	<div class="flex items-center gap-4 text-sm text-muted-foreground">
-		<span class="flex items-center gap-1">
-			<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v4" /><path d="M14 2v4" /><path d="M7 20h10" /><path d="M7 16h10" /><rect x="4" y="8" width="16" height="12" rx="2" /></svg>
-			Piso {floor}
+	<div class="flex items-center gap-4 text-sm text-muted-foreground justify-between">
+		<span class="flex items-center gap-2">
+			<IconBuilding />
+			Piso {floor}, Sala {roomNumber}
 		</span>
-		<span class="flex items-center gap-1">
-			<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2Z" /><path d="m12 13 3-3 3 3" /><path d="M12 18v-5" /></svg>
-			Sala {roomNumber}
-		</span>
+		<a
+			href={`paciente/cita/${id}`}
+			class={buttonVariants({ variant: "default" })}
+		>
+			Ver detalles
+		</a>
 	</div>
-
-	<!-- Botón -->
-	<a
-		href={`paciente/cita/${id}`}
-		class={buttonVariants({ variant: "default" })}
-	>
-		Ver detalles
-	</a>
 </div>

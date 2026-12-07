@@ -5,8 +5,12 @@ import {
 	IconCalendarCheck,
 	IconHospital,
 	IconSettings,
+	IconFile,
 } from "@tabler/icons-react";
 import Footer from "@/models/core/Footer.astro";
+import CitaPrevisualizacion from "@/components/citas/CitaPrevisualizacion.astro";
+import { buttonVariants } from "@/components/core/ui/button";
+import Header from "@/models/paciente/header.astro";
 ---
 
 <html lang="es">
@@ -16,7 +20,7 @@ import Footer from "@/models/core/Footer.astro";
 	<body class="bg-background min-h-dvh">
 		<div class="flex min-h-dvh flex-col">
 			{/* Header / Navbar */}
-			<header class="border-b bg-card">
+			<!-- <header class="border-b bg-card">
 				<div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
 					<a
 						href="/"
@@ -32,32 +36,18 @@ import Footer from "@/models/core/Footer.astro";
 						<LogoutButton client:load />
 					</div>
 				</div>
-			</header>
+			</header> -->
+			<Header />
 
 			{/* Main Content */}
 			<main class="flex-1">
 				<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-					{/* Welcome Section */}
-					<section class="mb-8">
-						<h1 class="text-3xl font-bold tracking-tight">
-							Panel del Paciente
-						</h1>
-						<p class="mt-2 text-muted-foreground">
-							Gestiona tus citas, historial médico y información
-							personal desde aquí.
-						</p>
-					</section>
-
-					{/* Quick Actions Grid */}
 					<section class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-						{/* Ver Citas */}
 						<a
 							href="/paciente/citas"
 							class="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center shadow-sm transition-all hover:shadow-md hover:border-primary/50"
 						>
-							<div class="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-								<IconCalendarCheck className="size-7" />
-							</div>
+							<IconCalendarCheck className="size-7" />
 							<div>
 								<h2 class="text-lg font-semibold">Mis Citas</h2>
 								<p class="mt-1 text-sm text-muted-foreground">
@@ -71,9 +61,7 @@ import Footer from "@/models/core/Footer.astro";
 							href="/paciente/historial"
 							class="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center shadow-sm transition-all hover:shadow-md hover:border-primary/50"
 						>
-							<div class="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-								<IconHospital className="size-7" />
-							</div>
+							<IconFile className="size-7" />
 							<div>
 								<h2 class="text-lg font-semibold">
 									Historial Médico
@@ -90,9 +78,7 @@ import Footer from "@/models/core/Footer.astro";
 							href="/paciente/configuracion"
 							class="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center shadow-sm transition-all hover:shadow-md hover:border-primary/50"
 						>
-							<div class="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-								<IconSettings className="size-7" />
-							</div>
+							<IconSettings className="size-7" />
 							<div>
 								<h2 class="text-lg font-semibold">
 									Configuración
@@ -106,21 +92,30 @@ import Footer from "@/models/core/Footer.astro";
 					</section>
 
 					{/* Recent Activity */}
-					<section class="mt-8 rounded-xl border bg-card p-6 shadow-sm">
-						<h2 class="text-xl font-semibold">
-							Actividad Reciente
-						</h2>
-						<p class="mt-3 text-sm text-muted-foreground">
-							No hay actividad reciente. Agenda tu primera cita
-							para comenzar.
-						</p>
-						<a
-							href="/paciente/citas"
-							class="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-						>
-							<IconCalendarCheck className="size-4" />
-							Agendar Cita
-						</a>
+					<section class="flex flex-col mt-8 rounded-xl border bg-card p-6 shadow-sm gap-4">
+						<header class="flex flex-row justify-between">
+							<h2 class="text-xl font-semibold">
+								Citas pendientes
+							</h2>
+							<a
+								href="/paciente/cita"
+								class={buttonVariants({ variant: "default" })}
+							>
+								<IconCalendarCheck />
+								Agendar Cita
+							</a>
+						</header>
+						<main class="flex flex-col gap-2">
+							<CitaPrevisualizacion
+								date="07/12/2026"
+								doctorName="Luis Alberto Jauarez"
+								floor={1}
+								roomNumber={132}
+								time="10:20"
+								specialty="Nutriologia"
+								id={"acn2393"}
+							/>
+						</main>
 					</section>
 				</div>
 			</main>
