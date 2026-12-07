@@ -15,6 +15,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { useEffect } from "react";
 import { esMenorDeEdad } from "@/lib/utils";
 import { buttonVariants } from "@/components/core/ui/button";
+import { actions } from "astro:actions";
 
 
 const datosPersonales = registroPaciente.pick({
@@ -89,9 +90,10 @@ const tipoSangreOptions: Option[] = [
 export default function RegistroForm() {
     async function onSubmit(values: RegistroPaciente): Promise<SubmitResult>{
         console.log(values)
+        const {data, error} = await actions.paciente.signup(values)
         return {
-            ok: true,
-            data: {}
+            ok: error,
+            data: data
         };
     }
     return (

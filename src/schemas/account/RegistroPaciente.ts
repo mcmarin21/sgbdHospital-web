@@ -51,7 +51,7 @@ export const registroPaciente = z.object({
         .regex(/(?:\D*\d){2}.*/, "La contraseña debe tener al menos 2 numeros"),
     correo: z.email("Ingrese un correo valido"),
     telefono: z.e164("Ingrese un numero de teléfono valido"),
-    fNac: z.date("No puede estar vacía la fecha")
+    fNac: z.coerce.date("No puede estar vacía la fecha")
         .min(new Date(new Date().getFullYear() - 120, 0), "Ingrese una fecha valida"),
     tipoSangre: z.enum(tipoSangre, "Elija una opcion."),
     tutor: z.string()
