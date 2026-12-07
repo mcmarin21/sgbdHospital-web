@@ -7,6 +7,7 @@ import {registroPaciente, tipoSangre} from "@/schemas/account/RegistroPaciente.t
 import {TextField} from "@/components/core/forms/TextField.tsx";
 import {DatePickerField} from "@/components/core/forms/DatePickerField.tsx";
 import type {SubmitResult} from "@/lib/submit-form.ts";
+import {toSubmitResult} from "@/lib/submit-form.ts";
 import {PhoneField} from "@/components/core/forms/PhoneField.tsx";
 import {FieldGroup} from "@/components/core/ui/field.tsx";
 import { SelectField } from "@/components/core/forms/SelectField";
@@ -89,18 +90,16 @@ const tipoSangreOptions: Option[] = [
 
 export default function RegistroForm() {
     async function onSubmit(values: RegistroPaciente): Promise<SubmitResult>{
-        console.log(values)
-        const {data, error} = await actions.paciente.signup(values)
-        return {
-            ok: error,
-            data: data
-        };
+        const res = await actions.paciente.signup(values)
+        return toSubmitResult(res, "No se pudo crear la cuenta. Inténtalo de nuevo.");
     }
     return (
         <MultiStepForm<RegistroPaciente>
             onSubmit={async (data) => await onSubmit(data)}
             submitLabel="Crear cuenta"
-            onSuccess={(res) => console.log("Respuesta de la API:", res)}
+            onSuccess={() => {
+                window.location.assign("/account/login?registered=1");
+            }}
         >
             <FormStep
                 title={"Datos personales"}
