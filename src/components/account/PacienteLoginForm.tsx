@@ -62,6 +62,8 @@ export default function PacienteLoginForm() {
         }
 
         toast.success(result.mensaje?.trim() || "Sesión iniciada correctamente.");
+
+        window.location.href = "/paciente";
     }
 
     return (

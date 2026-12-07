@@ -75,7 +75,7 @@ export const paciente = {
     }),
     login: defineAction({
         input: loginPaciente,
-        handler: async (input): Promise<LoginApiResponse> => {
+        handler: async (input, ctx): Promise<LoginApiResponse> => {
             const res = await postPaciente<LoginData>("/v1/paciente/login", input);
 
             if (res.error) {
@@ -94,10 +94,27 @@ export const paciente = {
                 };
             }
 
+            // Set the authentication token as an HTTP-only cookie
+            ctx.cookies.set("auth_token", res.data.token, {
+                httpOnly: true,
+                sameSite: "lax",
+                path: "/",
+                maxAge: 60 * 60 * 24 * 7, // 7 days
+            });
+
             return {
                 error: false,
                 mensaje: res.mensaje,
                 data: { token: res.data.token },
+            };
+        },
+    }),
+    logout: defineAction({
+        handler: async (_input, ctx) => {
+            ctx.cookies.delete("auth_token", { path: "/" });
+            return {
+                error: false,
+                mensaje: "Sesión cerrada correctamente.",
             };
         },
     }),

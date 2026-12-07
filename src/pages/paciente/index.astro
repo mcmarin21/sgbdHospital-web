@@ -1,0 +1,131 @@
+---
+import LogoutButton from "@/components/account/LogoutButton";
+import CommonHead from "@/layouts/core/CommonHead.astro";
+import {
+	IconCalendarCheck,
+	IconHospital,
+	IconSettings,
+} from "@tabler/icons-react";
+import Footer from "@/models/core/Footer.astro";
+---
+
+<html lang="es">
+	<head>
+		<CommonHead title="Paciente | Hospital" />
+	</head>
+	<body class="bg-background min-h-dvh">
+		<div class="flex min-h-dvh flex-col">
+			{/* Header / Navbar */}
+			<header class="border-b bg-card">
+				<div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+					<a
+						href="/"
+						class="flex items-center gap-2 text-lg font-bold text-primary"
+					>
+						<IconHospital className="size-6" />
+						<span>Hospital</span>
+					</a>
+					<div class="flex items-center gap-4">
+						<span class="text-sm text-muted-foreground">
+							Bienvenido, Paciente
+						</span>
+						<LogoutButton client:load />
+					</div>
+				</div>
+			</header>
+
+			{/* Main Content */}
+			<main class="flex-1">
+				<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+					{/* Welcome Section */}
+					<section class="mb-8">
+						<h1 class="text-3xl font-bold tracking-tight">
+							Panel del Paciente
+						</h1>
+						<p class="mt-2 text-muted-foreground">
+							Gestiona tus citas, historial médico y información
+							personal desde aquí.
+						</p>
+					</section>
+
+					{/* Quick Actions Grid */}
+					<section class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+						{/* Ver Citas */}
+						<a
+							href="/paciente/citas"
+							class="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center shadow-sm transition-all hover:shadow-md hover:border-primary/50"
+						>
+							<div class="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+								<IconCalendarCheck className="size-7" />
+							</div>
+							<div>
+								<h2 class="text-lg font-semibold">Mis Citas</h2>
+								<p class="mt-1 text-sm text-muted-foreground">
+									Consulta tus citas programadas e históricas.
+								</p>
+							</div>
+						</a>
+
+						{/* Historial Médico */}
+						<a
+							href="/paciente/historial"
+							class="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center shadow-sm transition-all hover:shadow-md hover:border-primary/50"
+						>
+							<div class="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+								<IconHospital className="size-7" />
+							</div>
+							<div>
+								<h2 class="text-lg font-semibold">
+									Historial Médico
+								</h2>
+								<p class="mt-1 text-sm text-muted-foreground">
+									Accede a tus diagnósticos, recetas y
+									estudios.
+								</p>
+							</div>
+						</a>
+
+						{/* Configuración */}
+						<a
+							href="/paciente/configuracion"
+							class="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center shadow-sm transition-all hover:shadow-md hover:border-primary/50"
+						>
+							<div class="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+								<IconSettings className="size-7" />
+							</div>
+							<div>
+								<h2 class="text-lg font-semibold">
+									Configuración
+								</h2>
+								<p class="mt-1 text-sm text-muted-foreground">
+									Actualiza tu información personal y datos de
+									cuenta.
+								</p>
+							</div>
+						</a>
+					</section>
+
+					{/* Recent Activity */}
+					<section class="mt-8 rounded-xl border bg-card p-6 shadow-sm">
+						<h2 class="text-xl font-semibold">
+							Actividad Reciente
+						</h2>
+						<p class="mt-3 text-sm text-muted-foreground">
+							No hay actividad reciente. Agenda tu primera cita
+							para comenzar.
+						</p>
+						<a
+							href="/paciente/citas"
+							class="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+						>
+							<IconCalendarCheck className="size-4" />
+							Agendar Cita
+						</a>
+					</section>
+				</div>
+			</main>
+
+			<Footer />
+		</div>
+	</body>
+</html>
