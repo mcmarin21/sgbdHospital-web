@@ -1,0 +1,45 @@
+---
+import { IconBox, IconTrash, IconTruckDelivery } from "@tabler/icons-react";
+import Pestanas from "@/components/empleado/recepcion/Pestanas.astro";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import type { Lote, Surtido } from "@/lib/almacen";
+
+interface Props {
+	actual: "inventario" | "surtido" | "bajas";
+}
+
+const { actual } = Astro.props;
+const BASE = "/empleado/recepcion/almacen";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+// Contadores: surtidos por recibir y lotes caducados con piezas por dar de baja.
+const [surtidos, caducados] = await Promise.all([
+	apiRequest<Surtido[]>("/v1/almacen/surtido?estado=P", { token }),
+	apiRequest<Lote[]>("/v1/almacen/lote/caducado", { token }),
+]);
+const porRecibir = surtidos.data?.length ?? null;
+const porBajar = caducados.data?.length ?? null;
+---
+
+<Pestanas
+	etiqueta="Almacén"
+	pestanas={[
+		{ texto: "Inventario", href: BASE, icono: IconBox, activa: actual === "inventario" },
+		{
+			texto: "Surtido",
+			href: `${BASE}/surtido`,
+			icono: IconTruckDelivery,
+			activa: actual === "surtido",
+			contador: porRecibir,
+			tituloContador: `${porRecibir} por recibir`,
+		},
+		{
+			texto: "Bajas",
+			href: `${BASE}/bajas`,
+			icono: IconTrash,
+			activa: actual === "bajas",
+			contador: porBajar,
+			tituloContador: `${porBajar} lotes caducados por dar de baja`,
+		},
+	]}
+/>

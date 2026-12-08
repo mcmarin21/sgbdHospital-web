@@ -1,0 +1,144 @@
+---
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import PestanasAlmacen from "@/components/empleado/recepcion/almacen/PestanasAlmacen.astro";
+import BajaLote from "@/components/empleado/recepcion/almacen/BajaLote";
+import { buttonVariants } from "@/components/core/ui/button";
+import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react";
+import { format, subMonths } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { Baja, Lote } from "@/lib/almacen";
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const hoy = format(new Date(), "yyyy-MM-dd");
+const leer = (k: string) => {
+	const v = Astro.url.searchParams.get(k) ?? "";
+	return FECHA.test(v) ? v : "";
+};
+const hasta = leer("hasta") || hoy;
+const desde = leer("desde") || format(subMonths(new Date(`${hasta}T00:00:00`), 1), "yyyy-MM-dd");
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+const [caducadosRes, bajasRes] = await Promise.all([
+	apiRequest<Lote[]>("/v1/almacen/lote/caducado", { token }),
+	apiRequest<Baja[]>(`/v1/almacen/baja?desde=${desde}&hasta=${hasta}`, { token }),
+]);
+if (caducadosRes.status === 401 || bajasRes.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const caducados = caducadosRes.data ?? [];
+const bajas = [...(bajasRes.data ?? [])].sort((a, b) => b.fBaja.localeCompare(a.fBaja));
+const fecha = (f: string) => format(new Date(f.length === 10 ? `${f}T00:00:00` : f), "d MMM yyyy", { locale: es });
+const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
+const claseFecha =
+	"h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+---
+
+<LayoutRecepcion pagina="Bajas">
+	<section class="flex flex-col gap-6 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Almacén</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Lotes caducados por dar de baja e historial de bajas por anomalía, caducidad y venta.
+				</p>
+			</div>
+			<PestanasAlmacen actual="bajas" />
+		</header>
+
+		<div class="flex flex-col gap-3">
+			<h2 class="text-lg font-semibold">Lotes caducados</h2>
+			{
+				!caducadosRes.ok ? (
+					<p class="text-sm text-destructive">{caducadosRes.mensaje}</p>
+				) : caducados.length === 0 ? (
+					<p class="flex items-center gap-2 text-sm text-muted-foreground">
+						<IconCircleCheck className="size-4 text-emerald-600" />
+						No hay lotes caducados con piezas.
+					</p>
+				) : (
+					<ul class="divide-y rounded-lg border">
+						{caducados.map((l) => (
+							<li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+								<div class="min-w-0 flex-1">
+									<a href={`/empleado/recepcion/almacen/${l.claveProducto}`} class="font-medium hover:underline">
+										{l.producto}
+									</a>
+									<p class="text-xs text-muted-foreground">
+										Lote <span class="font-mono">{l.lote}</span> · caducó el {l.fCaducidad && fecha(l.fCaducidad)}
+									</p>
+								</div>
+								<span class="text-sm tabular-nums">{l.existencias} piezas</span>
+								<BajaLote
+									client:visible
+									idLote={l.idLote}
+									lote={l.lote}
+									producto={l.producto}
+									existencias={l.existencias}
+									caducado={l.caducado}
+								/>
+							</li>
+						))}
+					</ul>
+				)
+			}
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h2 class="text-lg font-semibold">Historial de bajas</h2>
+			<form method="get" class="flex flex-wrap items-end gap-3">
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					Desde
+					<input type="date" name="desde" value={desde} max={hoy} class={claseFecha} />
+				</label>
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					Hasta
+					<input type="date" name="hasta" value={hasta} max={hoy} class={claseFecha} />
+				</label>
+				<button type="submit" class={buttonVariants({ variant: "outline" })}>Consultar</button>
+			</form>
+			{
+				!bajasRes.ok ? (
+					<div class="flex items-center gap-2 text-sm text-destructive">
+						<IconAlertTriangle className="size-4" />
+						{bajasRes.mensaje}
+					</div>
+				) : bajas.length === 0 ? (
+					<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+						No hay bajas en esas fechas.
+					</p>
+				) : (
+					<div class="overflow-x-auto rounded-lg border">
+						<table class="w-full text-sm">
+							<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+								<tr>
+									<th class="p-3 font-medium">Fecha</th>
+									<th class="p-3 font-medium">Producto</th>
+									<th class="p-3 font-medium">Tipo</th>
+									<th class="p-3 text-right font-medium">Piezas</th>
+									<th class="p-3 font-medium">Usuario</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y">
+								{bajas.map((b) => (
+									<tr>
+										<td class="p-3 whitespace-nowrap">{momento(b.fBaja)}</td>
+										<td class="p-3">
+											{b.producto}
+											<span class="block font-mono text-xs text-muted-foreground">{b.lote}</span>
+										</td>
+										<td class="p-3">{b.tipo}</td>
+										<td class="p-3 text-right tabular-nums">{b.cantidad}</td>
+										<td class="p-3">{b.usuario}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				)
+			}
+		</div>
+	</section>
+</LayoutRecepcion>
