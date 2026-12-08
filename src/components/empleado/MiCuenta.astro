@@ -12,6 +12,8 @@ interface Props {
 
 const { yo, error, solicitudes, errorSolicitudes, especialidades, consultorios } = Astro.props.datos;
 const doctor = yo?.perfil === "Doctor";
+/** Solo doctores y recepcionistas piden cambios de datos. */
+const pideCambios = yo?.perfil === "Doctor" || yo?.perfil === "Recepcionista";
 
 const fecha = (f: string) => format(new Date(`${f}T00:00:00`), "d 'de' MMMM 'de' yyyy", { locale: es });
 const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
@@ -35,7 +37,9 @@ const filas: [string, string][] = !yo
 						["Especialidad", yo.especialidad ?? "—"],
 						["Consultorio", yo.consultorio != null ? `${yo.consultorio} (piso ${yo.piso})` : "—"],
 					]
-				: [["Ventanilla", yo.ventanilla != null ? String(yo.ventanilla) : "Sin ventanilla"]]) as [string, string][]),
+				: pideCambios
+					? [["Ventanilla", yo.ventanilla != null ? String(yo.ventanilla) : "Sin ventanilla"]]
+					: []) as [string, string][]),
 		];
 ---
 
@@ -52,16 +56,18 @@ const filas: [string, string][] = !yo
 					<div>
 						<h1 class="text-2xl font-bold tracking-tight">{yo.nombreCompleto}</h1>
 						<p class="mt-1 text-sm text-muted-foreground">
-							{yo.perfil}. Para cambiar tus datos envía una solicitud; la administración la revisa.
+							{pideCambios
+								? `${yo.perfil}. Para cambiar tus datos envía una solicitud; la administración la revisa.`
+								: yo.perfil}
 						</p>
 					</div>
-					<SolicitarCambio
+					{pideCambios && <SolicitarCambio
 						client:load
 						perfil={doctor ? "Doctor" : "Recepcionista"}
 						ventanillaActual={yo.ventanilla}
 						especialidades={especialidades}
 						consultorios={consultorios}
-					/>
+					/>}
 				</header>
 				<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 					{filas.map(([etiqueta, v]) => (
@@ -75,7 +81,7 @@ const filas: [string, string][] = !yo
 		)
 	}
 
-	<div class="flex flex-col gap-3">
+	{(!yo || pideCambios) && (<div class="flex flex-col gap-3">
 		<h2 class="text-lg font-semibold">Mis solicitudes de cambio</h2>
 		{
 			errorSolicitudes ? (
@@ -104,5 +110,5 @@ const filas: [string, string][] = !yo
 				</ul>
 			)
 		}
-	</div>
+	</div>)}
 </section>

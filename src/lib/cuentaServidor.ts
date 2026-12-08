@@ -1,5 +1,5 @@
 /** Consultas de "Mi cuenta" (solo en el servidor: usa el token de la sesión). */
-import { apiRequest } from "@/lib/api";
+import { apiRequest, leerToken } from "@/lib/api";
 import type { MiEmpleado, SolicitudCambio } from "@/lib/cuenta";
 
 export interface DatosCuenta {
@@ -13,9 +13,13 @@ export interface DatosCuenta {
 }
 
 export async function cargarCuenta(token: string | undefined): Promise<DatosCuenta> {
+	// El administrador no pide cambios de datos (el server solo se lo permite a doctores y recepcionistas).
+	const admin = leerToken(token)?.perfil === "ADMINISTRADOR";
 	const [yo, solicitudes] = await Promise.all([
 		apiRequest<MiEmpleado>("/v1/empleado/yo", { token }),
-		apiRequest<SolicitudCambio[]>("/v1/empleado/solicitud-cambio", { token }),
+		admin
+			? Promise.resolve({ ok: true, status: 200, mensaje: "", data: [] as SolicitudCambio[] })
+			: apiRequest<SolicitudCambio[]>("/v1/empleado/solicitud-cambio", { token }),
 	]);
 	const datos: DatosCuenta = {
 		sesionVencida: yo.status === 401 || solicitudes.status === 401,
