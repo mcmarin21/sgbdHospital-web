@@ -19,10 +19,10 @@ interface Props {
 
 const OPCIONES: { valor: Origen; texto: string }[] = [
 	{ valor: "PACIENTE", texto: "A petición del paciente" },
-	{ valor: "DOCTOR", texto: "Por el doctor" },
+	{ valor: "DOCTOR", texto: "Por el doctor o la administración" },
 ];
 
-/** Cancela una cita a petición del paciente (con su política) o en representación del doctor. */
+/** Cancela una cita a petición del paciente (con su política) o en representación del doctor o la administración. */
 export default function CancelarCita({ idCita, curp, resumen, pagada, importe, porcentajePaciente }: Props) {
 	const [origen, setOrigen] = useState<Origen>("PACIENTE");
 	const porcentaje = !pagada ? 0 : origen === "DOCTOR" ? 100 : porcentajePaciente;
@@ -47,7 +47,7 @@ export default function CancelarCita({ idCita, curp, resumen, pagada, importe, p
 			descripcion={`${resumen}.`}
 			textoAccion="Cancelar cita"
 			destructiva
-			exito={origen === "DOCTOR" ? "Cita cancelada en nombre del doctor" : "Cita cancelada a petición del paciente"}
+			exito={origen === "DOCTOR" ? "Cita cancelada en nombre del doctor o la administración" : "Cita cancelada a petición del paciente"}
 			onAbrir={() => setOrigen("PACIENTE")}
 			enviar={() => actions.atencion.cancelarCita({ idCita, curp, origen })}
 		>
