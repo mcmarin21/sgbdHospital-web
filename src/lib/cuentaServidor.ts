@@ -27,16 +27,18 @@ export async function cargarCuenta(token: string | undefined): Promise<DatosCuen
 		consultorios: [],
 	};
 	// Los doctores también pueden pedir cambio de especialidad y consultorio.
-	if (yo.data?.perfil === "Doctor") {
-		const [esp, cons] = await Promise.all([
-			apiRequest<{ idEspecialidad: number; nombre: string }[]>("/v1/especialidad"),
-			apiRequest<{ idConsultorio: number; piso: number; numero: number }[]>("/v1/consultorio", { token }),
-		]);
-		datos.especialidades = (esp.data ?? []).map((e) => ({ id: e.idEspecialidad, nombre: e.nombre }));
-		datos.consultorios = (cons.data ?? []).map((c) => ({
-			id: c.idConsultorio,
-			texto: `${c.numero} (piso ${c.piso})`,
-		}));
-	}
+	if (yo.data?.perfil === "Doctor") Object.assign(datos, await cargarCatalogos(token));
 	return datos;
+}
+
+/** Especialidades y consultorios, para mostrar por nombre las solicitudes que guardan el id. */
+export async function cargarCatalogos(token: string | undefined) {
+	const [esp, cons] = await Promise.all([
+		apiRequest<{ idEspecialidad: number; nombre: string }[]>("/v1/especialidad"),
+		apiRequest<{ idConsultorio: number; piso: number; numero: number }[]>("/v1/consultorio", { token }),
+	]);
+	return {
+		especialidades: (esp.data ?? []).map((e) => ({ id: e.idEspecialidad, nombre: e.nombre })),
+		consultorios: (cons.data ?? []).map((c) => ({ id: c.idConsultorio, texto: `${c.numero} (piso ${c.piso})` })),
+	};
 }

@@ -1,0 +1,31 @@
+---
+interface Props {
+	/** true: se ven también las resueltas. */
+	todas: boolean;
+}
+
+const { todas } = Astro.props;
+const href = todas ? Astro.url.pathname : `${Astro.url.pathname}?todas=1`;
+---
+
+<a
+	href={href}
+	role="switch"
+	aria-checked={todas ? "true" : "false"}
+	class="inline-flex items-center gap-2 self-start text-sm text-muted-foreground hover:text-foreground"
+>
+	<span
+		class:list={[
+			"relative inline-flex h-[18.4px] w-8 shrink-0 items-center rounded-full transition-colors",
+			todas ? "bg-primary" : "bg-input",
+		]}
+	>
+		<span
+			class:list={[
+				"block size-4 rounded-full bg-background transition-transform",
+				todas ? "translate-x-[calc(100%-2px)]" : "translate-x-px",
+			]}
+		></span>
+	</span>
+	Ver también las resueltas
+</a>

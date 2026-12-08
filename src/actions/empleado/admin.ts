@@ -89,4 +89,25 @@ export const admin = {
 				{ turno },
 			),
 	}),
+
+	/** Aprueba o rechaza un cambio de datos; al aprobar el server vuelve a revisar los conflictos. */
+	resolverCambio: defineAction({
+		input: z.object({ idSolicitud: z.number().int().positive(), aprobar: z.boolean() }),
+		handler: ({ idSolicitud, aprobar }, ctx) =>
+			llamar(
+				ctx.cookies.get(AUTH_COOKIE)?.value,
+				`/v1/admin/solicitud-cambio/${idSolicitud}/resolucion`,
+				"POST",
+				{ aprobar },
+			),
+	}),
+
+	/** Aprueba (si el periodo no ha empezado y no hay citas) o rechaza unas vacaciones. */
+	resolverVacaciones: defineAction({
+		input: z.object({ idSolicitud: z.number().int().positive(), aprobar: z.boolean() }),
+		handler: ({ idSolicitud, aprobar }, ctx) =>
+			llamar(ctx.cookies.get(AUTH_COOKIE)?.value, `/v1/admin/vacaciones/${idSolicitud}/resolucion`, "POST", {
+				aprobar,
+			}),
+	}),
 };

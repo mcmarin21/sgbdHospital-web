@@ -3,7 +3,7 @@ import SolicitarCambio from "@/components/empleado/SolicitarCambio";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { CAMPOS, type SolicitudCambio } from "@/lib/cuenta";
+import { CAMPOS, valorSolicitud, type SolicitudCambio } from "@/lib/cuenta";
 import type { DatosCuenta } from "@/lib/cuentaServidor";
 
 interface Props {
@@ -15,13 +15,7 @@ const doctor = yo?.perfil === "Doctor";
 
 const fecha = (f: string) => format(new Date(`${f}T00:00:00`), "d 'de' MMMM 'de' yyyy", { locale: es });
 const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
-/** Valor legible: fechas con formato y especialidad o consultorio por su nombre. */
-const valor = (s: SolicitudCambio) => {
-	if (s.campo === "f_nac") return fecha(s.valorNuevo);
-	if (s.campo === "especialidad") return especialidades.find((e) => String(e.id) === s.valorNuevo)?.nombre ?? s.valorNuevo;
-	if (s.campo === "consultorio") return consultorios.find((c) => String(c.id) === s.valorNuevo)?.texto ?? s.valorNuevo;
-	return s.valorNuevo;
-};
+const valor = (s: SolicitudCambio) => valorSolicitud(s.campo, s.valorNuevo, especialidades, consultorios);
 const COLOR: Record<string, string> = {
 	Pendiente: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
 	Aprobada: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",

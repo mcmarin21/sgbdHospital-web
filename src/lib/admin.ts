@@ -39,3 +39,34 @@ export interface Opcion {
 	id: number;
 	texto: string;
 }
+
+/** SolicitudCambioResponse visto por la administración. */
+export interface SolicitudCambioAdmin {
+	idSolicitud: number;
+	numeroEmpleado: number;
+	nombreEmpleado: string;
+	campo: string;
+	valorNuevo: string;
+	/** "Pendiente", "Aprobada" o "Rechazada". */
+	estado: string;
+	fSolicitud: string;
+	/** Número del administrador que la resolvió. */
+	resolvio: number | null;
+	fResolucion: string | null;
+}
+
+/** VacacionesResponse visto por la administración. */
+export interface VacacionesAdmin {
+	idSolicitud: number;
+	numeroEmpleado: number;
+	nombreEmpleado: string;
+	fInicio: string;
+	fFin: string;
+	estado: string;
+}
+
+export const COLOR_ESTADO: Record<string, string> = {
+	Pendiente: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+	Aprobada: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+	Rechazada: "bg-muted text-muted-foreground",
+};

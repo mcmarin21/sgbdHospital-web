@@ -1,0 +1,36 @@
+---
+import Pestanas from "@/components/empleado/recepcion/Pestanas.astro";
+import { IconBeach, IconUserEdit } from "@tabler/icons-react";
+
+interface Props {
+	actual: "cambios" | "vacaciones";
+	/** Pendientes de cada tipo; null si no se pudieron contar. */
+	cambios: number | null;
+	vacaciones: number | null;
+}
+
+const { actual, cambios, vacaciones } = Astro.props;
+const BASE = "/empleado/admin/solicitudes";
+---
+
+<Pestanas
+	etiqueta="Tipo de solicitud"
+	pestanas={[
+		{
+			texto: "Cambios de datos",
+			href: BASE,
+			icono: IconUserEdit,
+			activa: actual === "cambios",
+			contador: cambios,
+			tituloContador: "Pendientes",
+		},
+		{
+			texto: "Vacaciones",
+			href: `${BASE}/vacaciones`,
+			icono: IconBeach,
+			activa: actual === "vacaciones",
+			contador: vacaciones,
+			tituloContador: "Pendientes",
+		},
+	]}
+/>
