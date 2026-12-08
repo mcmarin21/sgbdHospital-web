@@ -63,3 +63,13 @@ export function formatoMoneda(valor: number | null | undefined): string {
 	if (valor === null || valor === undefined) return "—";
 	return valor.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 }
+
+/** Clases de la pastilla de estado: el color dice en qué grupo está la cita. */
+export function colorEstado(estado: string): string {
+	if (estado.startsWith("Cancelada") || estado === ESTADO.NO_ACUDIO) {
+		return "bg-destructive/10 text-destructive";
+	}
+	if (estado === ESTADO.PAGO_PENDIENTE) return "bg-amber-500/15 text-amber-700 dark:text-amber-400";
+	if (estado === ESTADO.ATENDIDA) return "bg-muted text-muted-foreground";
+	return "bg-primary/10 text-primary";
+}
