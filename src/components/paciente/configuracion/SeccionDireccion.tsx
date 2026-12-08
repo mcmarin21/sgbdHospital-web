@@ -32,7 +32,17 @@ export default function SeccionDireccion({ direccion }: { direccion: DireccionPa
 	});
 
 	async function onSubmit(valores: DireccionForm) {
-		if (!form.formState.isDirty) return seccion.cerrar();
+		// Comparar directamente contra los valores originales para evitar que el guard
+		// silencie el envío cuando el usuario no hizo blur en ningún campo.
+		const esIgual =
+			valores.calle === actual.calle &&
+			valores.numExt === actual.numExt &&
+			valores.numInt === actual.numInt &&
+			valores.localidad === actual.localidad &&
+			valores.municipio === actual.municipio &&
+			valores.entidadFed === actual.entidadFed &&
+			valores.codigoP === actual.codigoP;
+		if (esIgual) return seccion.cerrar();
 		// El server reemplaza la dirección completa.
 		const { numInt, ...resto } = valores;
 		const res = await seccion.guardar(

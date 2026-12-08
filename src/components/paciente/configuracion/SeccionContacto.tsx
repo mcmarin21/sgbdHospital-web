@@ -28,10 +28,11 @@ export default function SeccionContacto(props: Props) {
 	});
 
 	async function onSubmit(valores: ContactoPaciente) {
-		// Solo lo que cambió: así un teléfono viejo sin lada no se reescribe si no se tocó.
+		// Comparar directamente contra los valores originales para evitar que el guard
+		// silencie el envío cuando el usuario no hizo blur en ningún campo.
 		const cambios: Partial<ContactoPaciente> = {};
-		if (form.formState.dirtyFields.correo) cambios.correo = valores.correo;
-		if (form.formState.dirtyFields.telefono) cambios.telefono = valores.telefono;
+		if (valores.correo.trim().toLowerCase() !== actual.correo) cambios.correo = valores.correo.trim().toLowerCase();
+		if (valores.telefono !== actual.telefono) cambios.telefono = valores.telefono;
 		if (Object.keys(cambios).length === 0) return seccion.cerrar();
 
 		const res = await seccion.guardar(() => actions.perfil.actualizar(cambios), "Contacto actualizado");
