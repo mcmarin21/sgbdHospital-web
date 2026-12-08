@@ -1,0 +1,14 @@
+---
+import CommonHead from "@/layouts/core/CommonHead.astro";
+import PacienteLoginForm from "@/components/account/PacienteLoginForm";
+import Header from "@/models/core/Header.astro";
+import Footer from "@/models/core/Footer.astro";
+---
+
+<CommonHead title={"Iniciar sesión"} class="flex min-h-dvh flex-col">
+	<Header />
+	<main class="flex-1 content-center px-4">
+		<PacienteLoginForm client:load />
+	</main>
+	<Footer />
+</CommonHead>

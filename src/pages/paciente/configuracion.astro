@@ -1,0 +1,131 @@
+---
+import CommonHead from "@/layouts/core/CommonHead.astro";
+import Footer from "@/models/core/Footer.astro";
+import Header from "@/models/paciente/header.astro";
+import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE, curpDelToken } from "@/lib/api";
+import type { PerfilPaciente } from "@/lib/perfil";
+import SeccionContacto from "@/components/paciente/configuracion/SeccionContacto";
+import SeccionDireccion from "@/components/paciente/configuracion/SeccionDireccion";
+import SeccionDatosMedicos from "@/components/paciente/configuracion/SeccionDatosMedicos";
+import SeccionSeguridad from "@/components/paciente/configuracion/SeccionSeguridad";
+import SeccionBaja from "@/components/paciente/configuracion/SeccionBaja";
+import { Toaster } from "@/components/core/ui/sonner";
+
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const curp = curpDelToken(token);
+if (!token || !curp) {
+	return Astro.redirect("/account/login");
+}
+
+type Catalogo = { id: number; nombre: string }[];
+const [res, tipos, tiposAlergia, tiposEnfermedad] = await Promise.all([
+	apiRequest<PerfilPaciente>(`/v1/paciente/${curp}`, { token }),
+	apiRequest<Catalogo>("/v1/tipo-sangre"),
+	apiRequest<Catalogo>("/v1/tipo-alergia"),
+	apiRequest<Catalogo>("/v1/tipo-enfermedad-cronica"),
+]);
+
+if (res.status === 401 || res.status === 403) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect("/account/login");
+}
+
+const perfil = res.ok ? res.data : undefined;
+const nombres = (c: { data?: Catalogo }) => (c.data ?? []).map((t) => t.nombre);
+const tiposSangre = nombres(tipos);
+
+const datosPersonales: [string, string][] = perfil
+	? [
+			["Nombre", `${perfil.nombre} ${perfil.apePat} ${perfil.apeMat}`],
+			["CURP", perfil.curp],
+			[
+				"Fecha de nacimiento",
+				format(new Date(`${perfil.fNac}T00:00:00`), "d 'de' MMMM 'de' yyyy", { locale: es }),
+			],
+			...(perfil.tutor ? ([["Padre, madre o tutor", perfil.tutor]] as [string, string][]) : []),
+		]
+	: [];
+---
+
+<CommonHead title="Configuración | Hospital">
+	<div class="flex min-h-dvh flex-col">
+		<Header />
+
+		<main class="flex-1">
+			<div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
+				<a
+					href="/paciente"
+					class="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+				>
+					<IconArrowLeft className="size-4" />
+					Volver al panel
+				</a>
+
+				<div>
+					<h1 class="text-3xl font-bold tracking-tight">Configuración</h1>
+					<p class="mt-2 text-muted-foreground">
+						Consulta y actualiza tu información personal y de tu cuenta.
+					</p>
+				</div>
+
+				{
+					!perfil ? (
+						<section class="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center shadow-sm">
+							<IconAlertTriangle className="size-8 text-destructive" />
+							<div>
+								<h2 class="text-lg font-semibold">No pudimos cargar tu información</h2>
+								<p class="mt-1 text-sm text-muted-foreground">{res.mensaje}</p>
+							</div>
+						</section>
+					) : (
+						<>
+							{/* Datos que solo corrige la administración */}
+							<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+								<header>
+									<h2 class="text-lg font-semibold">Datos personales</h2>
+									<p class="mt-1 text-sm text-muted-foreground">
+										Si hay un error en estos datos, acude a recepción para corregirlo.
+									</p>
+								</header>
+								<dl class="grid gap-4 text-sm sm:grid-cols-2">
+									{datosPersonales.map(([etiqueta, valor]) => (
+										<div>
+											<dt class="text-muted-foreground">{etiqueta}</dt>
+											<dd class="font-medium break-words">{valor}</dd>
+										</div>
+									))}
+								</dl>
+							</section>
+
+							<SeccionContacto
+								client:load
+								correo={perfil.correo}
+								telefono={perfil.telefono}
+								contactoDelTutor={perfil.contactoDelTutor}
+								actualizacionPendiente={perfil.actualizacionPendiente}
+							/>
+							<SeccionDireccion client:load direccion={perfil.direccion} />
+							<SeccionDatosMedicos
+								client:load
+								tipoSangre={perfil.tipoSangre}
+								tiposSangre={tiposSangre}
+								alergias={perfil.alergias}
+								tiposAlergia={nombres(tiposAlergia)}
+								tiposEnfermedad={nombres(tiposEnfermedad)}
+								enfermedadesCronicas={perfil.enfermedadesCronicas}
+							/>
+							<SeccionSeguridad client:load />
+							<SeccionBaja client:load />
+						</>
+					)
+				}
+			</div>
+		</main>
+
+		<Footer />
+	</div>
+	<Toaster client:load position="top-center" richColors />
+</CommonHead>

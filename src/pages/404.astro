@@ -1,7 +1,40 @@
 ---
 import CommonHead from "@/layouts/core/CommonHead.astro";
+import Header from "@/models/core/Header.astro";
+import Footer from "@/models/core/Footer.astro";
+import { buttonVariants } from "@/components/core/ui/button";
+import { IconArrowLeft } from "@tabler/icons-react";
 ---
 
-<CommonHead title={"404: Not Found"}>
-    <h1>404</h1>
+<CommonHead title="Página no encontrada | Hospital General Dr. Carlos Fernando Delgado Reyes">
+    <Header />
+    <main class="border-b">
+        <section class="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6">
+            <p class="text-sm font-semibold uppercase tracking-wider text-primary">
+                ¡Error!
+            </p>
+            <h1 class="mt-4 text-7xl font-bold tracking-tight text-primary sm:text-8xl">
+                404
+            </h1>
+            <h2 class="mt-6 text-2xl font-bold tracking-tight sm:text-3xl">
+                Página no encontrada
+            </h2>
+            <p class="mt-4 max-w-md text-muted-foreground text-pretty">
+                Lo sentimos, la página que buscas no existe o fue movida.
+                Verifica la dirección o regresa al inicio para consultar
+                nuestras especialidades.
+            </p>
+            <a
+                href="/"
+                class={buttonVariants({
+                    variant: "default",
+                    className: "mt-8",
+                })}
+            >
+                <IconArrowLeft />
+                Volver al inicio
+            </a>
+        </section>
+    </main>
+    <Footer />
 </CommonHead>

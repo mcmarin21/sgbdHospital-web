@@ -1,0 +1,14 @@
+---
+import CommonHead from "@/layouts/core/CommonHead.astro";
+import PacienteSignUpForm from "@/components/account/PacienteSignUpForm";
+import Header from "@/models/core/Header.astro";
+import Footer from "@/models/core/Footer.astro";
+---
+
+<CommonHead title={"Registro"} class="flex min-h-dvh flex-col">
+	<Header />
+	<main class="flex-1 content-center px-4">
+		<PacienteSignUpForm client:load />
+	</main>
+	<Footer />
+</CommonHead>

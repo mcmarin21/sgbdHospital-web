@@ -1,0 +1,14 @@
+---
+import { colorEstado } from "@/lib/citas";
+
+interface Props {
+	estado: string;
+}
+
+const { estado } = Astro.props;
+// Mismo formato de pastilla que la especialidad en CitaPrevisualizacion; el color dice en qué grupo está.
+---
+
+<span class={`inline-block shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${colorEstado(estado)}`}>
+	{estado}
+</span>

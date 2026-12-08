@@ -1,0 +1,59 @@
+---
+import { IconArrowLeft } from "@tabler/icons-react";
+import AgendarCitaForm from "@/components/citas/AgendarCitaForm";
+import { apiRequest } from "@/lib/api";
+import type { Especialidad } from "@/lib/agenda";
+import CommonHead from "@/layouts/core/CommonHead.astro";
+import Footer from "@/models/core/Footer.astro";
+import Header from "@/models/paciente/header.astro";
+
+const especialidades = await apiRequest<Especialidad[]>("/v1/especialidad");
+---
+
+<CommonHead title="Agendar cita | Hospital General Dr. Carlos Fernando Delgado Reyes">
+	<div class="flex min-h-dvh flex-col">
+		<Header />
+
+		<main class="flex-1">
+			<div class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+				<a
+					href="/paciente"
+					class="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+				>
+					<IconArrowLeft className="size-4" />
+					Volver al panel
+				</a>
+
+				<div class="mt-5">
+					<h1 class="text-3xl font-bold tracking-tight">
+						Agendar una cita
+					</h1>
+					<p class="mt-2 text-muted-foreground">
+						Selecciona los datos de tu consulta médica.
+					</p>
+				</div>
+
+				<section class="mt-8 rounded-xl border bg-card p-6 shadow-sm sm:p-8">
+					<div class="border-b pb-5">
+						<h2 class="text-xl font-semibold">Datos de la consulta</h2>
+						<p class="mt-1 text-sm text-muted-foreground">
+							Elige la especialidad, el médico y un horario disponible. Tendrás un plazo para pagar la cita después de agendarla.
+						</p>
+					</div>
+
+					{
+						especialidades.ok ? (
+							<AgendarCitaForm client:load especialidades={especialidades.data ?? []} />
+						) : (
+							<p class="mt-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+								No pudimos cargar las especialidades: {especialidades.mensaje}
+							</p>
+						)
+					}
+				</section>
+			</div>
+		</main>
+
+		<Footer />
+	</div>
+</CommonHead>

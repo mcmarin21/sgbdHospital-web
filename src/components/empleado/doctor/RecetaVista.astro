@@ -1,0 +1,69 @@
+---
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { IconPill } from "@tabler/icons-react";
+import type { Receta } from "@/lib/atencion";
+
+interface Props {
+	receta: Receta;
+}
+
+const { receta } = Astro.props;
+const fecha = (f: string) => format(new Date(f), "d 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
+---
+
+<section class="flex flex-col gap-5 rounded-xl border bg-card p-6 shadow-sm">
+	<header class="flex flex-wrap items-start justify-between gap-2">
+		<div>
+			<p class="text-sm font-medium text-primary">{receta.hospital}</p>
+			<h2 class="text-lg font-semibold">Receta · folio {receta.folio}</h2>
+		</div>
+		<p class="text-sm text-muted-foreground">Expedida el {fecha(receta.fExpedicion)}</p>
+	</header>
+
+	<dl class="grid gap-4 text-sm sm:grid-cols-3">
+		<div class="sm:col-span-2">
+			<dt class="text-muted-foreground">Paciente</dt>
+			<dd class="font-medium">{receta.nombrePaciente} · {receta.edadPaciente} años</dd>
+		</div>
+		<div>
+			<dt class="text-muted-foreground">Peso / estatura</dt>
+			<dd class="font-medium">{receta.peso} kg · {receta.estatura} cm</dd>
+		</div>
+		<div class="sm:col-span-2">
+			<dt class="text-muted-foreground">Doctor</dt>
+			<dd class="font-medium">{receta.nombreDoctor} · Céd. {receta.cedulaProfesional}</dd>
+		</div>
+		<div>
+			<dt class="text-muted-foreground">Consulta</dt>
+			<dd class="font-medium">{fecha(receta.fechaConsulta)}</dd>
+		</div>
+		<div class="sm:col-span-3">
+			<dt class="text-muted-foreground">Diagnóstico</dt>
+			<dd class="font-medium whitespace-pre-line">{receta.diagnostico}</dd>
+		</div>
+		{receta.observacion && (
+			<div class="sm:col-span-3">
+				<dt class="text-muted-foreground">Observaciones</dt>
+				<dd class="whitespace-pre-line">{receta.observacion}</dd>
+			</div>
+		)}
+	</dl>
+
+	<div class="flex flex-col gap-2">
+		<h3 class="flex items-center gap-2 text-sm font-semibold"><IconPill className="size-4" />Tratamiento</h3>
+		{receta.tratamientos.length === 0 ? (
+			<p class="text-sm text-muted-foreground">Sin medicamentos.</p>
+		) : (
+			<ul class="divide-y rounded-lg border">
+				{receta.tratamientos.map((t) => (
+					<li class="flex flex-col gap-0.5 p-3 text-sm">
+						<span class="font-medium">{t.medicamento}</span>
+						<span>{t.dosis} · {t.duracion}</span>
+						{t.observacion && <span class="text-muted-foreground">{t.observacion}</span>}
+					</li>
+				))}
+			</ul>
+		)}
+	</div>
+</section>
