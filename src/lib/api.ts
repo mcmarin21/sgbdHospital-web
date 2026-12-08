@@ -59,8 +59,31 @@ export async function apiRequest<T>(
 	return { ok, status: res.status, mensaje, data: json?.data };
 }
 
-/** Lee la CURP del payload del JWT (sin verificar la firma: eso lo hace el server en cada petición). */
-export function curpDelToken(token: string | undefined): string | null {
+export type Perfil = "PACIENTE" | "DOCTOR" | "RECEPCIONISTA" | "ADMINISTRADOR";
+
+export interface TokenClaims {
+	perfil: Perfil;
+	nombre: string;
+	/** Solo en el token de un paciente. */
+	curp: string | null;
+	/** Solo en el token de un doctor. */
+	cedulaProfesional: string | null;
+	/** Expiración en segundos desde 1970 (claim `exp`). */
+	exp: number | null;
+}
+
+const PERFILES: readonly string[] = [
+	"PACIENTE",
+	"DOCTOR",
+	"RECEPCIONISTA",
+	"ADMINISTRADOR",
+];
+
+/**
+ * Lee el payload del JWT sin verificar la firma: sirve para decidir a dónde mandar a cada quien;
+ * el server valida el token en cada petición. Regresa null si el token no se puede leer.
+ */
+export function leerToken(token: string | undefined): TokenClaims | null {
 	const payload = token?.split(".")[1];
 	if (!payload) return null;
 	try {
@@ -68,8 +91,21 @@ export function curpDelToken(token: string | undefined): string | null {
 		const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
 		const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 		const claims = JSON.parse(new TextDecoder().decode(bytes));
-		return typeof claims.curp === "string" ? claims.curp : null;
+		if (!PERFILES.includes(claims.perfil)) return null;
+		return {
+			perfil: claims.perfil,
+			nombre: typeof claims.nombre === "string" ? claims.nombre : "",
+			curp: typeof claims.curp === "string" ? claims.curp : null,
+			cedulaProfesional:
+				typeof claims.cedulaProfesional === "string" ? claims.cedulaProfesional : null,
+			exp: typeof claims.exp === "number" ? claims.exp : null,
+		};
 	} catch {
 		return null;
 	}
+}
+
+/** CURP del paciente de la sesión, o null. */
+export function curpDelToken(token: string | undefined): string | null {
+	return leerToken(token)?.curp ?? null;
 }

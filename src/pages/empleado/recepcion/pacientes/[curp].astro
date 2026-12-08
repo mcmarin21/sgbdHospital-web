@@ -1,0 +1,258 @@
+---
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import CancelarPorDoctor from "@/components/empleado/recepcion/CancelarPorDoctor";
+import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
+import { IconAlertTriangle, IconArrowLeft, IconMicroscope, IconVaccine } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { ESTADO, type CitaPaciente } from "@/lib/citas";
+import { telefonoE164, type PerfilPaciente } from "@/lib/perfil";
+import { edad, type Estudio, type VacunaAplicada } from "@/lib/recepcion";
+
+const curp = (Astro.params.curp ?? "").trim().toUpperCase();
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const BASE = `/empleado/recepcion/pacientes/${curp}`;
+
+const valida = /^[A-Z0-9]{18}$/.test(curp);
+const [perfilRes, citasRes, vacunasRes, estudiosRes] = valida
+	? await Promise.all([
+			apiRequest<PerfilPaciente>(`/v1/paciente/${curp}`, { token }),
+			apiRequest<CitaPaciente[]>(`/v1/paciente/${curp}/cita`, { token }),
+			apiRequest<VacunaAplicada[]>(`/v1/paciente/${curp}/vacuna`, { token }),
+			apiRequest<Estudio[]>(`/v1/paciente/${curp}/estudio`, { token }),
+		])
+	: [null, null, null, null];
+
+if ([perfilRes, citasRes, vacunasRes, estudiosRes].some((r) => r?.status === 401)) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+
+const perfil = perfilRes?.ok ? perfilRes.data : undefined;
+const problema = !valida
+	? "La CURP no es válida."
+	: perfilRes?.status === 404 || perfilRes?.status === 422
+		? "No encontramos a este paciente o ya está dado de baja."
+		: perfilRes?.mensaje;
+
+// Citas: próximas (aún no empiezan) y anteriores, con filtro opcional por estado.
+const ahora = new Date();
+const vista = Astro.url.searchParams.get("vista") === "anteriores" ? "anteriores" : "proximas";
+const estadoFiltro = Astro.url.searchParams.get("estado") ?? "";
+const todas = citasRes?.data ?? [];
+const proximas = todas
+	.filter((c) => new Date(c.fecha) > ahora)
+	.sort((a, b) => a.fecha.localeCompare(b.fecha));
+const anteriores = todas
+	.filter((c) => new Date(c.fecha) <= ahora)
+	.sort((a, b) => b.fecha.localeCompare(a.fecha));
+const delaVista = vista === "proximas" ? proximas : anteriores;
+const estados = [...new Set(delaVista.map((c) => c.estado))].sort();
+const citas = estadoFiltro ? delaVista.filter((c) => c.estado === estadoFiltro) : delaVista;
+
+const cancelable = (c: CitaPaciente) =>
+	(c.estado === ESTADO.PAGO_PENDIENTE || c.estado === ESTADO.PAGADA) && new Date(c.fecha) > ahora;
+
+const fechaHora = (f: string) => format(new Date(f), "EEE d MMM yyyy, HH:mm", { locale: es });
+const fechaCorta = (f: string) => format(new Date(f.length === 10 ? `${f}T00:00:00` : f), "d MMM yyyy", { locale: es });
+const vacunas = vacunasRes?.data ?? [];
+const estudios = estudiosRes?.data ?? [];
+
+const datos: [string, string][] = perfil
+	? [
+			["CURP", perfil.curp],
+			["Fecha de nacimiento", `${fechaCorta(perfil.fNac)} · ${edad(perfil.fNac)} años`],
+			[perfil.contactoDelTutor ? "Teléfono (del tutor)" : "Teléfono", telefonoE164(perfil.telefono)],
+			[perfil.contactoDelTutor ? "Correo (del tutor)" : "Correo", perfil.correo],
+			...(perfil.tutor ? ([["Padre, madre o tutor", perfil.tutor]] as [string, string][]) : []),
+			["Tipo de sangre", perfil.tipoSangre ?? "Sin registrar"],
+			[
+				"Dirección",
+				perfil.direccion
+					? `${perfil.direccion.calle} ${perfil.direccion.numExt}${perfil.direccion.numInt ? ` int. ${perfil.direccion.numInt}` : ""}, ${perfil.direccion.localidad}, ${perfil.direccion.municipio}, ${perfil.direccion.entidadFed}, C.P. ${perfil.direccion.codigoP}`
+					: "Sin registrar",
+			],
+		]
+	: [];
+
+const enlaceVista = (v: string) => `${BASE}?vista=${v}#citas`;
+const tarjeta = "flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm";
+---
+
+<LayoutRecepcion pagina={perfil ? `${perfil.nombre} ${perfil.apePat}` : "Paciente"}>
+	<a
+		href="/empleado/recepcion/pacientes"
+		class="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+	>
+		<IconArrowLeft className="size-4" />
+		Buscar otro paciente
+	</a>
+
+	{
+		!perfil ? (
+			<section class={`${tarjeta} items-center text-center`}>
+				<IconAlertTriangle className="size-8 text-destructive" />
+				<p class="text-sm text-muted-foreground">{problema}</p>
+			</section>
+		) : (
+			<>
+				<section class={tarjeta}>
+					<header>
+						<p class="text-sm font-medium text-primary">Paciente</p>
+						<h1 class="text-2xl font-bold tracking-tight">
+							{perfil.nombre} {perfil.apePat} {perfil.apeMat}
+						</h1>
+					</header>
+					{perfil.alergias.length > 0 && (
+						<div class="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+							<IconAlertTriangle className="size-5 shrink-0" />
+							<p>
+								<span class="font-semibold">Alergias:</span>{" "}
+								{perfil.alergias.map((a) => a.nombre).join(", ")}
+							</p>
+						</div>
+					)}
+					<dl class="grid gap-4 text-sm sm:grid-cols-2">
+						{datos.map(([etiqueta, valor]) => (
+							<div class:list={[etiqueta === "Dirección" && "sm:col-span-2"]}>
+								<dt class="text-muted-foreground">{etiqueta}</dt>
+								<dd class="font-medium break-words">{valor}</dd>
+							</div>
+						))}
+					</dl>
+				</section>
+
+				<section id="citas" class={tarjeta}>
+					<header class="flex flex-wrap items-end justify-between gap-3">
+						<h2 class="text-lg font-semibold">Citas</h2>
+						<div class="flex flex-wrap items-center gap-2">
+							<div class="flex rounded-lg border p-0.5 text-sm" role="tablist">
+								{[
+									["proximas", `Próximas (${proximas.length})`],
+									["anteriores", `Anteriores (${anteriores.length})`],
+								].map(([v, texto]) => (
+									<a
+										href={enlaceVista(v)}
+										role="tab"
+										aria-selected={vista === v}
+										class:list={[
+											"rounded-md px-3 py-1 font-medium transition-colors",
+											vista === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+										]}
+									>
+										{texto}
+									</a>
+								))}
+							</div>
+							{estados.length > 1 && (
+								<form method="get" action="#citas">
+									<input type="hidden" name="vista" value={vista} />
+									<select
+										name="estado"
+										aria-label="Filtrar por estado"
+										onchange="this.form.submit()"
+										class="h-8 rounded-lg border bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+									>
+										<option value="">Todos los estados</option>
+										{estados.map((e) => (
+											<option value={e} selected={e === estadoFiltro}>{e}</option>
+										))}
+									</select>
+								</form>
+							)}
+						</div>
+					</header>
+
+					{!citasRes?.ok ? (
+						<p class="text-sm text-destructive">{citasRes?.mensaje}</p>
+					) : citas.length === 0 ? (
+						<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+							{vista === "proximas" ? "No tiene citas próximas." : "No tiene citas anteriores."}
+						</p>
+					) : (
+						<ul class="divide-y">
+							{citas.map((c) => (
+								<li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+									<div class="min-w-0 flex-1">
+										<p class="font-medium capitalize">{fechaHora(c.fecha)}</p>
+										<p class="truncate text-sm text-muted-foreground">
+											{c.nombreDoctor} · {c.especialidad}
+											{c.consultorio != null && ` · Piso ${c.piso}, consultorio ${c.consultorio}`}
+										</p>
+									</div>
+									<div class="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+										<EstadoCitaBadge estado={c.estado} />
+										{cancelable(c) && (
+											<CancelarPorDoctor
+												client:visible
+												idCita={c.idCita}
+												curp={perfil.curp}
+												pagada={c.estado === ESTADO.PAGADA}
+												resumen={`Cita con ${c.nombreDoctor} el ${fechaHora(c.fecha)}`}
+											/>
+										)}
+									</div>
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
+
+				<div class="grid gap-6 lg:grid-cols-2">
+					<section class={tarjeta}>
+						<h2 class="flex items-center gap-2 text-lg font-semibold">
+							<IconVaccine className="size-5" />
+							Vacunas
+						</h2>
+						{!vacunasRes?.ok ? (
+							<p class="text-sm text-destructive">{vacunasRes?.mensaje}</p>
+						) : vacunas.length === 0 ? (
+							<p class="text-sm text-muted-foreground">Sin vacunas registradas.</p>
+						) : (
+							<ul class="divide-y text-sm">
+								{vacunas.map((v) => (
+									<li class="flex justify-between gap-3 py-2">
+										<span>
+											<span class="font-medium">{v.vacuna}</span>
+											<span class="block text-xs text-muted-foreground">Lote {v.lote}</span>
+										</span>
+										<span class="text-muted-foreground">{fechaCorta(v.fAplicacion)}</span>
+									</li>
+								))}
+							</ul>
+						)}
+					</section>
+
+					<section class={tarjeta}>
+						<h2 class="flex items-center gap-2 text-lg font-semibold">
+							<IconMicroscope className="size-5" />
+							Estudios
+						</h2>
+						{!estudiosRes?.ok ? (
+							<p class="text-sm text-destructive">{estudiosRes?.mensaje}</p>
+						) : estudios.length === 0 ? (
+							<p class="text-sm text-muted-foreground">Sin estudios registrados.</p>
+						) : (
+							<ul class="divide-y text-sm">
+								{estudios.map((e) => (
+									<li class="flex justify-between gap-3 py-2">
+										<span>
+											<span class="font-medium">{e.estudio}</span>
+											<span class="block text-xs text-muted-foreground">
+												Solicitado el {fechaCorta(e.fSolicitud)}
+												{e.fLimite && !e.fEntrega && ` · recoger antes del ${fechaCorta(e.fLimite)}`}
+											</span>
+										</span>
+										<span class="shrink-0 text-muted-foreground">{e.estado}</span>
+									</li>
+								))}
+							</ul>
+						)}
+					</section>
+				</div>
+			</>
+		)
+	}
+</LayoutRecepcion>

@@ -1,0 +1,56 @@
+---
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { IconAlertTriangle } from "@tabler/icons-react";
+import type { ElementoCatalogo, HistorialMedico } from "@/lib/atencion";
+
+interface Props {
+	historial: HistorialMedico;
+}
+
+const { historial: h } = Astro.props;
+const lista = (xs: ElementoCatalogo[]) =>
+	xs.map((x) => (x.tipo ? `${x.nombre} (${x.tipo})` : x.nombre));
+const datos: [string, string][] = [
+	["Edad", `${h.edad} años · nació el ${format(new Date(`${h.fNac}T00:00:00`), "d 'de' MMMM 'de' yyyy", { locale: es })}`],
+	["Tipo de sangre", h.tipoSangre ?? "Sin registrar"],
+	["Último peso", h.peso != null ? `${h.peso} kg` : "Sin registrar"],
+	["Última estatura", h.estatura != null ? `${h.estatura} cm` : "Sin registrar"],
+];
+const enfermedades = lista(h.enfermedadesCronicas);
+---
+
+<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+	<header>
+		<h2 class="text-lg font-semibold">Historial médico</h2>
+		<p class="mt-1 text-sm text-muted-foreground">{h.nombrePaciente} · {h.curp}</p>
+	</header>
+
+	{
+		h.alergias.length > 0 ? (
+			<div class="flex gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+				<IconAlertTriangle className="size-5 shrink-0" />
+				<p><span class="font-semibold">Alergias:</span> {lista(h.alergias).join(", ")}</p>
+			</div>
+		) : (
+			<p class="text-sm text-muted-foreground">Sin alergias registradas.</p>
+		)
+	}
+
+	<dl class="grid gap-4 text-sm sm:grid-cols-2">
+		{datos.map(([etiqueta, valor]) => (
+			<div>
+				<dt class="text-muted-foreground">{etiqueta}</dt>
+				<dd class="font-medium">{valor}</dd>
+			</div>
+		))}
+		<div class="sm:col-span-2">
+			<dt class="text-muted-foreground">Enfermedades crónicas</dt>
+			<dd class="font-medium">{enfermedades.length > 0 ? enfermedades.join(", ") : "Ninguna registrada"}</dd>
+		</div>
+		<div class="sm:col-span-2">
+			<dt class="text-muted-foreground">Padecimientos previos</dt>
+			<dd class="font-medium whitespace-pre-line">{h.padecimientosPrevios || "Sin registrar"}</dd>
+		</div>
+	</dl>
+</section>

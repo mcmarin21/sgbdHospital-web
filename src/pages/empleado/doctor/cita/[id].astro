@@ -1,0 +1,105 @@
+---
+import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import HistorialPaciente from "@/components/empleado/doctor/HistorialPaciente.astro";
+import RecetaVista from "@/components/empleado/doctor/RecetaVista.astro";
+import FormularioConsulta from "@/components/empleado/doctor/FormularioConsulta";
+import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
+import { Toaster } from "@/components/core/ui/sonner";
+import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { ESTADO } from "@/lib/citas";
+import {
+	esFechaIso,
+	fechaIso,
+	type CitaPendiente,
+	type HistorialMedico,
+	type Receta,
+} from "@/lib/atencion";
+
+const idCita = Number(Astro.params.id);
+const param = Astro.url.searchParams.get("fecha");
+const fecha = esFechaIso(param) ? param : fechaIso(new Date());
+const volver = `/empleado/doctor?fecha=${fecha}`;
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+const salir = () => {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+};
+
+let cita: CitaPendiente | undefined;
+let historial: HistorialMedico | undefined;
+let receta: Receta | undefined;
+let problema: string | undefined;
+
+if (!Number.isInteger(idCita) || idCita <= 0) {
+	problema = "La cita no existe.";
+} else {
+	// La agenda solo trae las citas sin receta: si no está ahí, ya se atendió y se muestra su receta.
+	const agenda = await apiRequest<CitaPendiente[]>(`/v1/doctor/agenda?fecha=${fecha}`, { token });
+	if (agenda.status === 401) return salir();
+	cita = agenda.data?.find((c) => c.idCita === idCita);
+
+	// El server solo deja ver el historial cuando la cita ya está en atención.
+	if (cita?.estado === ESTADO.EN_ATENCION) {
+		const res = await apiRequest<HistorialMedico>(`/v1/paciente/${cita.curp}/historial-medico`, { token });
+		if (res.status === 401) return salir();
+		historial = res.data;
+		if (!res.ok) problema = res.mensaje;
+	} else if (!cita) {
+		const res = await apiRequest<Receta>(`/v1/cita/${idCita}/receta`, { token });
+		if (res.status === 401) return salir();
+		if (res.ok) receta = res.data;
+		else problema = res.status === 404 || res.status === 422 ? "No encontramos esta cita en tu agenda." : res.mensaje;
+	}
+}
+---
+
+<SeccionEmpleado titulo="Doctor">
+	<div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
+		<a
+			href={volver}
+			class="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+		>
+			<IconArrowLeft className="size-4" />
+			Volver a la agenda
+		</a>
+
+		{cita && (
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<div>
+					<h2 class="text-2xl font-bold tracking-tight">{cita.nombrePaciente}</h2>
+					<p class="text-sm text-muted-foreground capitalize">
+						{format(new Date(cita.fecha), "EEEE d 'de' MMMM, HH:mm", { locale: es })}
+					</p>
+				</div>
+				<EstadoCitaBadge estado={cita.estado} />
+			</div>
+		)}
+
+		{problema && (
+			<section class="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-sm">
+				<IconAlertTriangle className="size-8 text-destructive" />
+				<p class="text-sm text-muted-foreground">{problema}</p>
+			</section>
+		)}
+
+		{historial && <HistorialPaciente historial={historial} />}
+
+		{cita && historial && (
+			<FormularioConsulta client:load idCita={cita.idCita} peso={historial.peso} estatura={historial.estatura} />
+		)}
+
+		{cita && cita.estado !== ESTADO.EN_ATENCION && (
+			<p class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+				El paciente todavía no llega. Podrás ver su historial y atenderlo cuando recepción registre su llegada.
+			</p>
+		)}
+
+		{receta && <RecetaVista receta={receta} />}
+	</div>
+	<Toaster client:load position="top-center" richColors />
+</SeccionEmpleado>
