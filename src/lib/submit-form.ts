@@ -4,7 +4,8 @@ export interface SignupApiResponse {
 }
 
 export type LoginData = {
-    token?: string
+	token?: string
+	curp?: string
 }
 
 export interface LoginApiResponse {
