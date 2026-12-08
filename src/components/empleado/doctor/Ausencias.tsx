@@ -4,7 +4,7 @@ import { addMonths, format } from "date-fns";
 import { IconAlertTriangle, IconBeach } from "@tabler/icons-react";
 import { Input } from "@/components/core/ui/input";
 import { Textarea } from "@/components/core/ui/textarea";
-import DialogoAccion, { Campo } from "@/components/empleado/recepcion/almacen/DialogoAccion";
+import DialogoAccion, { Campo } from "@/components/empleado/DialogoAccion";
 
 /** Aviso de emergencia de hoy; recepción lo resuelve. */
 export function NotificarEmergencia({ bloqueo }: { bloqueo: string | null }) {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { actions } from "astro:actions";
 import { IconTrash } from "@tabler/icons-react";
 import { Input } from "@/components/core/ui/input";
-import DialogoAccion, { Campo, claseSelect } from "./DialogoAccion";
+import DialogoAccion, { Campo, claseSelect } from "@/components/empleado/DialogoAccion";
 
 interface Props {
 	idLote: number;

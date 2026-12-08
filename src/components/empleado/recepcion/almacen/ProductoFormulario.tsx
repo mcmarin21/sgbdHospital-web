@@ -3,7 +3,7 @@ import { actions } from "astro:actions";
 import { IconPencil, IconPlus } from "@tabler/icons-react";
 import { Input } from "@/components/core/ui/input";
 import { TIPOS_PRODUCTO, type Producto } from "@/lib/almacen";
-import DialogoAccion, { Campo, claseSelect } from "./DialogoAccion";
+import DialogoAccion, { Campo, claseSelect } from "@/components/empleado/DialogoAccion";
 
 interface Props {
 	/** Sin producto da de alta uno nuevo; con él, edita nombre, precio y fabricante. */

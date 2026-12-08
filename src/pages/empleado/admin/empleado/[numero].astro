@@ -1,0 +1,102 @@
+---
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import AccionesEmpleado from "@/components/empleado/admin/AccionesEmpleado";
+import { IconAlertTriangle, IconArrowLeft, IconCircleCheck } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE, leerToken } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { Empleado } from "@/lib/admin";
+
+const numero = Number(Astro.params.numero);
+if (!Number.isInteger(numero) || numero <= 0) return Astro.redirect("/empleado/admin");
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const res = await apiRequest<Empleado>(`/v1/admin/empleado/${numero}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const e = res.data;
+const nuevo = Astro.url.searchParams.get("nuevo") === "1";
+const esYo = !!e && e.numeroEmpleado === leerToken(token)?.idEmpleado;
+
+const fecha = (f: string) => format(new Date(`${f}T00:00:00`), "d 'de' MMMM 'de' yyyy", { locale: es });
+const filas: [string, string][] = !e
+	? []
+	: [
+			["Número de empleado", String(e.numeroEmpleado)],
+			["CURP", e.curp],
+			["Fecha de nacimiento", fecha(e.fNac)],
+			["Contratación", fecha(e.fContratacion)],
+			["Turno", e.turno ?? "Sin turno asignado"],
+			...((e.perfil === "Doctor"
+				? [
+						["Cédula profesional", e.cedulaProfesional ?? "—"],
+						["Especialidad", e.especialidad ?? "—"],
+						["Consultorio", e.consultorio != null ? `${e.consultorio} (piso ${e.piso})` : "—"],
+					]
+				: e.perfil === "Recepcionista"
+					? [["Ventanilla", e.ventanilla != null ? String(e.ventanilla) : "—"]]
+					: []) as [string, string][]),
+		];
+---
+
+<LayoutAdmin pagina={e?.nombreCompleto ?? "Empleado"}>
+	<a href="/empleado/admin" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+		<IconArrowLeft className="size-4" />
+		Empleados
+	</a>
+	<section class="flex flex-col gap-6 rounded-xl border bg-card p-6 shadow-sm">
+		{
+			!e ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : (
+				<>
+					{nuevo && (
+						<div class="flex items-start gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm">
+							<IconCircleCheck className="mt-0.5 size-4 text-emerald-600" />
+							<p>
+								Alta lista. Para iniciar sesión usa el número de empleado{" "}
+								<strong class="text-base tabular-nums">{e.numeroEmpleado}</strong> y la contraseña que capturaste.
+							</p>
+						</div>
+					)}
+					<header class="flex flex-wrap items-start justify-between gap-3">
+						<div>
+							<h1 class="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight">
+								{e.nombreCompleto}
+								{!e.activo && (
+									<span class="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+										Dado de baja
+									</span>
+								)}
+							</h1>
+							<p class="mt-1 text-sm text-muted-foreground">{e.perfil}</p>
+						</div>
+						{e.activo && (
+							<AccionesEmpleado
+								client:load
+								numeroEmpleado={e.numeroEmpleado}
+								nombre={e.nombreCompleto}
+								perfil={e.perfil}
+								turno={e.turno}
+								esYo={esYo}
+							/>
+						)}
+					</header>
+					<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+						{filas.map(([etiqueta, v]) => (
+							<div class="rounded-lg border p-3">
+								<dt class="text-xs text-muted-foreground">{etiqueta}</dt>
+								<dd class:list={["font-medium", etiqueta === "CURP" && "font-mono"]}>{v}</dd>
+							</div>
+						))}
+					</dl>
+				</>
+			)
+		}
+	</section>
+</LayoutAdmin>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { actions } from "astro:actions";
 import { IconTruckDelivery } from "@tabler/icons-react";
 import { Input } from "@/components/core/ui/input";
-import DialogoAccion, { Campo } from "./DialogoAccion";
+import DialogoAccion, { Campo } from "@/components/empleado/DialogoAccion";
 
 interface Props {
 	claveProducto: number;

@@ -14,6 +14,7 @@ import {
 	AlertDialogTitle,
 } from "@/components/core/ui/alert-dialog";
 import type { CitaCancelada } from "@/lib/doctores";
+import CitasCanceladas from "@/components/empleado/CitasCanceladas";
 
 interface Props {
 	idSolicitud: number;
@@ -24,8 +25,6 @@ interface Props {
 	deHoy: boolean;
 }
 
-const hora = (f: string) => f.slice(11, 16);
-const pesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 /** Aprueba o rechaza la emergencia de un doctor; al aprobar muestra las citas que se cancelaron. */
 export default function ResolverEmergencia({ idSolicitud, nombreDoctor, dia, deHoy }: Props) {
@@ -102,44 +101,12 @@ export default function ResolverEmergencia({ idSolicitud, nombreDoctor, dia, deH
 				</AlertDialogContent>
 			</AlertDialog>
 
-			<AlertDialog
-				open={canceladas !== null}
-				onOpenChange={(open) => {
-					if (!open) window.location.reload();
-				}}
-			>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Emergencia aprobada</AlertDialogTitle>
-						<AlertDialogDescription>
-							{canceladas?.length
-								? `Se cancelaron ${canceladas.length} ${canceladas.length === 1 ? "cita" : "citas"} de ${nombreDoctor}. Avisa a los pacientes.`
-								: `${nombreDoctor} no tenía citas pendientes hoy.`}
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					{!!canceladas?.length && (
-						<ul className="max-h-72 divide-y overflow-y-auto rounded-lg border text-sm">
-							{canceladas.map((c) => (
-								<li key={c.idCita} className="flex items-center gap-3 p-2.5">
-									<span className="w-12 font-medium tabular-nums">{hora(c.fecha)}</span>
-									<div className="min-w-0 flex-1">
-										<p className="truncate">{c.nombrePaciente}</p>
-										<p className="text-xs text-muted-foreground">{c.curp}</p>
-									</div>
-									<span className="text-right text-xs text-muted-foreground">
-										{c.montoReembolsado != null
-											? `Reembolso ${pesos.format(c.montoReembolsado)}`
-											: "Sin pago"}
-									</span>
-								</li>
-							))}
-						</ul>
-					)}
-					<AlertDialogFooter>
-						<AlertDialogAction onClick={() => window.location.reload()}>Entendido</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
+			<CitasCanceladas
+				citas={canceladas}
+				titulo="Emergencia aprobada"
+				deQuien={nombreDoctor}
+				sinCitas={`${nombreDoctor} no tenía citas pendientes hoy.`}
+			/>
 		</>
 	);
 }

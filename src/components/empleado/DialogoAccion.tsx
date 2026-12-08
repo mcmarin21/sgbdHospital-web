@@ -12,9 +12,9 @@ import {
 	AlertDialogTitle,
 } from "@/components/core/ui/alert-dialog";
 
-type Resultado = { data?: { error: boolean; mensaje: string }; error?: { message: string } };
+type Resultado<T> = { data?: { error: boolean; mensaje: string; data?: T }; error?: { message: string } };
 
-interface Props {
+interface Props<T> {
 	/** Botón que abre el diálogo. */
 	boton: ReactNode;
 	variante?: ComponentProps<typeof Button>["variant"];
@@ -27,13 +27,15 @@ interface Props {
 	textoAccion: string;
 	destructiva?: boolean;
 	/** Llama a la acción; se reinicia el formulario al abrir con `onAbrir`. */
-	enviar: () => Promise<Resultado>;
+	enviar: () => Promise<Resultado<T>>;
 	onAbrir?: () => void;
 	exito: string;
+	/** Si se da, se llama con la respuesta en vez de recargar la página. */
+	despues?: (data: T | undefined) => void;
 }
 
 /** Diálogo con un formulario corto que llama a una acción y recarga la página al terminar. */
-export default function DialogoAccion({
+export default function DialogoAccion<T = unknown>({
 	boton,
 	variante = "outline",
 	tamano = "sm",
@@ -46,7 +48,8 @@ export default function DialogoAccion({
 	enviar,
 	onAbrir,
 	exito,
-}: Props) {
+	despues,
+}: Props<T>) {
 	const [abierta, setAbierta] = useState(false);
 	const [enviando, setEnviando] = useState(false);
 
@@ -60,6 +63,12 @@ export default function DialogoAccion({
 			return;
 		}
 		toast.success(exito);
+		if (despues) {
+			setEnviando(false);
+			setAbierta(false);
+			despues(data.data);
+			return;
+		}
 		setTimeout(() => window.location.reload(), 900);
 	}
 

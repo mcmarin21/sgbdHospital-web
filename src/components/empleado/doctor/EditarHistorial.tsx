@@ -3,7 +3,7 @@ import { actions } from "astro:actions";
 import { IconPencil } from "@tabler/icons-react";
 import { Input } from "@/components/core/ui/input";
 import { Textarea } from "@/components/core/ui/textarea";
-import DialogoAccion, { Campo, claseSelect } from "@/components/empleado/recepcion/almacen/DialogoAccion";
+import DialogoAccion, { Campo, claseSelect } from "@/components/empleado/DialogoAccion";
 import type { ElementoCatalogo } from "@/lib/atencion";
 
 interface Props {

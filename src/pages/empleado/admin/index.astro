@@ -1,5 +1,198 @@
 ---
-import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import Pestanas from "@/components/empleado/recepcion/Pestanas.astro";
+import AltaEmpleado from "@/components/empleado/admin/AltaEmpleado";
+import { buttonVariants } from "@/components/core/ui/button";
+import {
+	IconAlertTriangle,
+	IconBuildingHospital,
+	IconSearch,
+	IconShieldCheck,
+	IconStethoscope,
+	IconUsersGroup,
+} from "@tabler/icons-react";
+import { format, subYears } from "date-fns";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { PERFILES_EMPLEADO, type Empleado, type Opcion, type Turno } from "@/lib/admin";
+
+const params = Astro.url.searchParams;
+const q = (params.get("q") ?? "").trim().slice(0, 60);
+const perfilParam = params.get("perfil") ?? "";
+const perfil = (PERFILES_EMPLEADO as readonly string[]).includes(perfilParam) ? perfilParam : "";
+const conBajas = params.get("bajas") === "1";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+type Consultorio = { idConsultorio: number; piso: number; numero: number };
+const [res, especialidades, libresM, libresV] = await Promise.all([
+	apiRequest<Empleado[]>(`/v1/admin/empleado?soloActivos=${!conBajas}${perfil ? `&perfil=${perfil}` : ""}`, { token }),
+	apiRequest<{ idEspecialidad: number; nombre: string }[]>("/v1/especialidad"),
+	apiRequest<Consultorio[]>("/v1/consultorio?turno=MATUTINO", { token }),
+	apiRequest<Consultorio[]>("/v1/consultorio?turno=VESPERTINO", { token }),
+]);
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+
+const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const palabras = normalizar(q).split(/\s+/).filter(Boolean);
+const empleados = (res.data ?? [])
+	.filter((e) => {
+		const texto = normalizar(
+			`${e.nombreCompleto} ${e.curp} ${e.numeroEmpleado} ${e.especialidad ?? ""} ${e.cedulaProfesional ?? ""}`,
+		);
+		return palabras.every((p) => texto.includes(p));
+	})
+	.sort((a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto, "es"));
+
+const aOpciones = (lista: Consultorio[] | undefined): Opcion[] =>
+	(lista ?? []).map((c) => ({ id: c.idConsultorio, texto: `${c.numero} (piso ${c.piso})` }));
+const consultoriosLibres: Record<Turno, Opcion[]> = {
+	MATUTINO: aOpciones(libresM.data),
+	VESPERTINO: aOpciones(libresV.data),
+};
+const hoy = new Date();
+
+const conParams = (p: Record<string, string>) => {
+	const u = new URLSearchParams(p);
+	for (const [k, v] of [...u]) if (!v) u.delete(k);
+	return u.size ? `${Astro.url.pathname}?${u}` : Astro.url.pathname;
+};
+const bajas = conBajas ? "1" : "";
+const ICONOS = { Doctor: IconStethoscope, Recepcionista: IconBuildingHospital, Administrador: IconShieldCheck };
+const pestanas = [
+	{ texto: "Todos", href: conParams({ q, bajas }), icono: IconUsersGroup, activa: !perfil },
+	...PERFILES_EMPLEADO.map((p) => ({
+		texto: p === "Administrador" ? "Administradores" : `${p}${p === "Doctor" ? "es" : "s"}`,
+		href: conParams({ q, bajas, perfil: p }),
+		icono: ICONOS[p],
+		activa: perfil === p,
+	})),
+];
+const hrefBajas = conParams({ q, perfil, bajas: conBajas ? "" : "1" });
+const lugar = (e: Empleado) =>
+	e.consultorio != null
+		? `Consultorio ${e.consultorio} (piso ${e.piso})`
+		: e.ventanilla != null
+			? `Ventanilla ${e.ventanilla}`
+			: "—";
 ---
 
-<SeccionEmpleado titulo="Administración" />
+<LayoutAdmin>
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-wrap items-start justify-between gap-3">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Empleados</h1>
+				<p class="mt-1 text-sm text-muted-foreground">Altas, bajas y turnos del personal.</p>
+			</div>
+			<AltaEmpleado
+				client:load
+				especialidades={(especialidades.data ?? []).map((e) => ({ id: e.idEspecialidad, texto: e.nombre }))}
+				consultoriosLibres={consultoriosLibres}
+				fNacMin={format(subYears(hoy, 100), "yyyy-MM-dd")}
+				fNacMax={format(subYears(hoy, 18), "yyyy-MM-dd")}
+			/>
+		</header>
+
+		<Pestanas etiqueta="Perfil" pestanas={pestanas} />
+
+		<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+			<form method="get" class="flex max-w-xl flex-1 gap-2" role="search">
+				{perfil && <input type="hidden" name="perfil" value={perfil} />}
+				{conBajas && <input type="hidden" name="bajas" value="1" />}
+				<div class="relative flex-1">
+					<IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+					<input
+						type="search"
+						name="q"
+						value={q}
+						placeholder="Nombre, CURP, número o cédula"
+						aria-label="Buscar empleado"
+						maxlength="60"
+						class="h-8 w-full rounded-lg border border-input bg-transparent pr-2.5 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+					/>
+				</div>
+				<button type="submit" class={buttonVariants()}>Buscar</button>
+			</form>
+
+			<a
+				href={hrefBajas}
+				role="switch"
+				aria-checked={conBajas ? "true" : "false"}
+				class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+			>
+				<span
+					class:list={[
+						"relative inline-flex h-[18.4px] w-8 shrink-0 items-center rounded-full transition-colors",
+						conBajas ? "bg-primary" : "bg-input",
+					]}
+				>
+					<span
+						class:list={[
+							"block size-4 rounded-full bg-background transition-transform",
+							conBajas ? "translate-x-[calc(100%-2px)]" : "translate-x-px",
+						]}
+					></span>
+				</span>
+				Incluir dados de baja
+			</a>
+		</div>
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : empleados.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					{q ? `No hay empleados que coincidan con “${q}”.` : "No hay empleados."}
+				</p>
+			) : (
+				<>
+					<p class="text-xs text-muted-foreground">
+						{empleados.length} {empleados.length === 1 ? "empleado" : "empleados"}
+					</p>
+					<div class="overflow-x-auto rounded-lg border">
+						<table class="w-full text-sm">
+							<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+								<tr>
+									<th class="p-3 font-medium">Empleado</th>
+									<th class="p-3 font-medium">Perfil</th>
+									<th class="p-3 font-medium">Lugar</th>
+									<th class="p-3 font-medium">Turno</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y">
+								{empleados.map((e) => (
+									<tr class:list={["hover:bg-muted/40", !e.activo && "text-muted-foreground"]}>
+										<td class="p-3">
+											<a href={`/empleado/admin/empleado/${e.numeroEmpleado}`} class="font-medium hover:underline">
+												{e.nombreCompleto}
+											</a>
+											{!e.activo && (
+												<span class="ml-2 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+													Dado de baja
+												</span>
+											)}
+											<p class="text-xs text-muted-foreground">
+												No. {e.numeroEmpleado} · <span class="font-mono">{e.curp}</span>
+											</p>
+										</td>
+										<td class="p-3">
+											{e.perfil}
+											{e.especialidad && <p class="text-xs text-muted-foreground">{e.especialidad}</p>}
+										</td>
+										<td class="p-3 whitespace-nowrap">{lugar(e)}</td>
+										<td class="p-3">{e.turno ?? "—"}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</>
+			)
+		}
+	</section>
+</LayoutAdmin>
