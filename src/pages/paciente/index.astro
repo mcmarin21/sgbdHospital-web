@@ -1,18 +1,14 @@
 ---
 import LogoutButton from "@/components/account/LogoutButton";
 import CommonHead from "@/layouts/core/CommonHead.astro";
-import {
-	IconCalendarCheck,
-	IconHospital,
-	IconSettings,
-	IconFile,
-} from "@tabler/icons-react";
+import { IconCalendarCheck } from "@tabler/icons-react";
 import Footer from "@/models/core/Footer.astro";
 import CitaPrevisualizacion from "@/components/citas/CitaPrevisualizacion.astro";
 import { buttonVariants } from "@/components/core/ui/button";
 import Header from "@/models/paciente/header.astro";
 import { apiRequest, AUTH_COOKIE, curpDelToken } from "@/lib/api";
 import type { CitaPaciente } from "@/lib/citas";
+import { format } from "date-fns";
 
 // Obtener token y CURP del usuario
 const token = Astro.cookies.get(AUTH_COOKIE)?.value;
@@ -24,7 +20,9 @@ if (!token || !curp) {
 }
 
 // Obtener citas del servidor
-const res = await apiRequest<CitaPaciente[]>(`/v1/paciente/${curp}/cita`, { token });
+const res = await apiRequest<CitaPaciente[]>(`/v1/paciente/${curp}/cita`, {
+	token,
+});
 
 if (res.status === 401 || res.status === 403) {
 	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
@@ -36,8 +34,13 @@ const citasPorPagar: CitaPaciente[] = [];
 const citasProximas: CitaPaciente[] = [];
 const citasPasadas: CitaPaciente[] = [];
 
-const estadosPorPagar = new Set(["Pago pendiente", "Cancelada por falta de pago"]);
+const estadosPorPagar = new Set(["Pago pendiente"]);
 const estadosProximas = new Set(["Pagada", "En atención"]);
+const estadosCancelados = new Set([
+	"Cancelada por falta de pago",
+	"Cancelada por paciente",
+	"Cancelada Doctor",
+]);
 
 if (res.ok && res.data) {
 	for (const cita of res.data) {
@@ -45,6 +48,8 @@ if (res.ok && res.data) {
 			citasPorPagar.push(cita);
 		} else if (estadosProximas.has(cita.estado)) {
 			citasProximas.push(cita);
+		} else if (estadosCancelados.has(cita.estado)) {
+			citasPasadas.push(cita);
 		} else {
 			citasPasadas.push(cita);
 		}
@@ -79,10 +84,11 @@ if (res.ok && res.data) {
 							id={cita.idCita}
 							doctorName={cita.nombreDoctor}
 							date={cita.fecha}
-							time={cita.fecha}
+							time={format(new Date(cita.fecha), "HH:mm")}
 							floor={cita.piso ?? 0}
 							roomNumber={cita.consultorio ?? 0}
 							specialty={cita.especialidad}
+							estado={cita.estado}
 						/>
 					))}
 				</main>
@@ -99,10 +105,11 @@ if (res.ok && res.data) {
 							id={cita.idCita}
 							doctorName={cita.nombreDoctor}
 							date={cita.fecha}
-							time={cita.fecha}
+							time={format(new Date(cita.fecha), "HH:mm")}
 							floor={cita.piso ?? 0}
 							roomNumber={cita.consultorio ?? 0}
 							specialty={cita.especialidad}
+							estado={cita.estado}
 						/>
 					))}
 				</main>
@@ -119,10 +126,11 @@ if (res.ok && res.data) {
 							id={cita.idCita}
 							doctorName={cita.nombreDoctor}
 							date={cita.fecha}
-							time={cita.fecha}
+							time={format(new Date(cita.fecha), "HH:mm")}
 							floor={cita.piso ?? 0}
 							roomNumber={cita.consultorio ?? 0}
 							specialty={cita.especialidad}
+							estado={cita.estado}
 						/>
 					))}
 				</main>

@@ -1,10 +1,13 @@
 ---
-import { IconArrowLeft, IconCalendarPlus } from "@tabler/icons-react";
-import { buttonVariants } from "@/components/core/ui/button";
-import { especialidades } from "@/data/especialidades";
+import { IconArrowLeft } from "@tabler/icons-react";
+import AgendarCitaForm from "@/components/citas/AgendarCitaForm";
+import { apiRequest } from "@/lib/api";
+import type { Especialidad } from "@/lib/agenda";
 import CommonHead from "@/layouts/core/CommonHead.astro";
 import Footer from "@/models/core/Footer.astro";
 import Header from "@/models/paciente/header.astro";
+
+const especialidades = await apiRequest<Especialidad[]>("/v1/especialidad");
 ---
 
 <CommonHead title="Agendar cita | Hospital General Dr. Carlos Fernando Delgado Reyes">
@@ -34,92 +37,19 @@ import Header from "@/models/paciente/header.astro";
 					<div class="border-b pb-5">
 						<h2 class="text-xl font-semibold">Datos de la consulta</h2>
 						<p class="mt-1 text-sm text-muted-foreground">
-							La disponibilidad de médicos y horarios se integrará más adelante.
+							Elige la especialidad, el médico y un horario disponible. Tendrás un plazo para pagar la cita después de agendarla.
 						</p>
 					</div>
 
-					<form class="mt-6 grid gap-6">
-						<div>
-							<label for="especialidad" class="mb-2 block text-sm font-medium">
-								Especialidad médica
-							</label>
-							<select
-								id="especialidad"
-								name="especialidad"
-								required
-								class="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-							>
-								<option value="">Selecciona una especialidad</option>
-								{
-									especialidades.map((especialidad) => (
-										<option value={especialidad.nombre}>
-											{especialidad.nombre}
-										</option>
-									))
-								}
-							</select>
-						</div>
-
-						<div>
-							<label for="medico" class="mb-2 block text-sm font-medium">
-								Médico
-							</label>
-							<select
-								id="medico"
-								name="medico"
-								disabled
-								class="h-10 w-full rounded-lg border bg-muted px-3 text-sm text-muted-foreground disabled:cursor-not-allowed disabled:opacity-100"
-							>
-								<option>Se mostrará al elegir una especialidad</option>
-							</select>
-							<p class="mt-2 text-xs text-muted-foreground">
-								La lista de médicos estará disponible cuando se conecte la agenda.
+					{
+						especialidades.ok ? (
+							<AgendarCitaForm client:load especialidades={especialidades.data ?? []} />
+						) : (
+							<p class="mt-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+								No pudimos cargar las especialidades: {especialidades.mensaje}
 							</p>
-						</div>
-
-						<div class="grid gap-6 sm:grid-cols-2">
-							<div>
-								<label for="fecha" class="mb-2 block text-sm font-medium">
-									Fecha de consulta
-								</label>
-								<input
-									type="date"
-									id="fecha"
-									name="fecha"
-									required
-									class="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-								/>
-							</div>
-
-							<div>
-								<label for="horario" class="mb-2 block text-sm font-medium">
-									Horario disponible
-								</label>
-								<select
-									id="horario"
-									name="horario"
-									disabled
-									class="h-10 w-full rounded-lg border bg-muted px-3 text-sm text-muted-foreground disabled:cursor-not-allowed disabled:opacity-100"
-								>
-									<option>Se mostrará al elegir un médico</option>
-								</select>
-							</div>
-						</div>
-
-						<div class="flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-end">
-							<a href="/paciente" class={buttonVariants({ variant: "outline", size: "lg" })}>
-								Cancelar
-							</a>
-							<button
-								type="button"
-								disabled
-								class={buttonVariants({ variant: "default", size: "lg" })}
-							>
-								<IconCalendarPlus className="size-4" />
-								Continuar
-							</button>
-						</div>
-					</form>
+						)
+					}
 				</section>
 			</div>
 		</main>
