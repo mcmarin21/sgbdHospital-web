@@ -20,9 +20,12 @@ if (!token || !curp) {
 	return Astro.redirect("/account/login");
 }
 
-const [res, tipos] = await Promise.all([
+type Catalogo = { id: number; nombre: string }[];
+const [res, tipos, tiposAlergia, tiposEnfermedad] = await Promise.all([
 	apiRequest<PerfilPaciente>(`/v1/paciente/${curp}`, { token }),
-	apiRequest<{ id: number; nombre: string }[]>("/v1/tipo-sangre"),
+	apiRequest<Catalogo>("/v1/tipo-sangre"),
+	apiRequest<Catalogo>("/v1/tipo-alergia"),
+	apiRequest<Catalogo>("/v1/tipo-enfermedad-cronica"),
 ]);
 
 if (res.status === 401 || res.status === 403) {
@@ -31,7 +34,8 @@ if (res.status === 401 || res.status === 403) {
 }
 
 const perfil = res.ok ? res.data : undefined;
-const tiposSangre = (tipos.data ?? []).map((t) => t.nombre);
+const nombres = (c: { data?: Catalogo }) => (c.data ?? []).map((t) => t.nombre);
+const tiposSangre = nombres(tipos);
 
 const datosPersonales: [string, string][] = perfil
 	? [
@@ -109,6 +113,8 @@ const datosPersonales: [string, string][] = perfil
 								tipoSangre={perfil.tipoSangre}
 								tiposSangre={tiposSangre}
 								alergias={perfil.alergias}
+								tiposAlergia={nombres(tiposAlergia)}
+								tiposEnfermedad={nombres(tiposEnfermedad)}
 								enfermedadesCronicas={perfil.enfermedadesCronicas}
 							/>
 							<SeccionSeguridad client:load />
