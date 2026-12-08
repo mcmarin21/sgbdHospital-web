@@ -4,6 +4,7 @@ import { empleado } from "@/actions/account/empleado.ts";
 import { atencion } from "@/actions/empleado/atencion.ts";
 import { emergencias } from "@/actions/empleado/emergencias.ts";
 import { caja } from "@/actions/empleado/caja.ts";
+import { estudios } from "@/actions/empleado/estudios.ts";
 import { cita } from "@/actions/citas/cita.ts";
 import { agenda } from "@/actions/citas/agenda.ts";
 
@@ -14,6 +15,7 @@ export const server = {
     atencion,
     emergencias,
     caja,
+    estudios,
     cita,
     agenda,
 };
