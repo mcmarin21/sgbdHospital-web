@@ -110,4 +110,30 @@ export const admin = {
 				aprobar,
 			}),
 	}),
+
+	/** Corrige datos de identidad de un paciente; solo se mandan los que cambian. */
+	corregirPaciente: defineAction({
+		input: z.object({
+			curpActual: z.string().regex(/^[A-Z0-9]{18}$/),
+			curp: z
+				.string()
+				.trim()
+				.toUpperCase()
+				.regex(/^[A-Z0-9]{18}$/, "La CURP tiene 18 caracteres")
+				.optional(),
+			nombre: z.string().trim().min(1, "El nombre no puede quedar vacío").max(50).optional(),
+			apePat: z.string().trim().min(1, "El apellido no puede quedar vacío").max(50).optional(),
+			apeMat: z.string().trim().min(1, "El apellido no puede quedar vacío").max(50).optional(),
+			fNac: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+		}),
+		handler: ({ curpActual, ...cambios }, ctx) =>
+			llamar<{ curp: string }>(ctx.cookies.get(AUTH_COOKIE)?.value, `/v1/admin/paciente/${curpActual}`, "PATCH", cambios),
+	}),
+
+	/** Baja administrativa (situación legal o fallecimiento); el server cancela sus citas pendientes. */
+	bajaPaciente: defineAction({
+		input: z.object({ curp: z.string().regex(/^[A-Z0-9]{18}$/), idMotivoBaja: z.number().int().positive() }),
+		handler: ({ curp, idMotivoBaja }, ctx) =>
+			llamar(ctx.cookies.get(AUTH_COOKIE)?.value, `/v1/admin/paciente/${curp}/baja`, "POST", { idMotivoBaja }),
+	}),
 };

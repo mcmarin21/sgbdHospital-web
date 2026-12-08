@@ -1,0 +1,89 @@
+---
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import AccionesPaciente from "@/components/empleado/admin/AccionesPaciente";
+import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
+import { format, subYears } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { telefonoE164, type PerfilPaciente } from "@/lib/perfil";
+import { edad, type PacienteResumen } from "@/lib/recepcion";
+
+const curp = (Astro.params.curp ?? "").trim().toUpperCase();
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const valida = /^[A-Z0-9]{18}$/.test(curp);
+// La búsqueda por CURP dice si está dado de baja (la ficha no lo trae).
+const [perfilRes, resumenRes] = valida
+	? await Promise.all([
+			apiRequest<PerfilPaciente>(`/v1/paciente/${curp}`, { token }),
+			apiRequest<PacienteResumen[]>(`/v1/paciente?busqueda=${curp}`, { token }),
+		])
+	: [null, null];
+if (perfilRes?.status === 401 || resumenRes?.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const p = perfilRes?.ok ? perfilRes.data : undefined;
+const resumen = resumenRes?.data?.find((r) => r.curp === curp);
+const problema = !valida ? "La CURP no es válida." : perfilRes?.mensaje;
+
+const fecha = (f: string) => format(new Date(`${f}T00:00:00`), "d 'de' MMMM 'de' yyyy", { locale: es });
+const hoy = new Date();
+const datos: [string, string][] = p
+	? [
+			["CURP", p.curp],
+			["Fecha de nacimiento", `${fecha(p.fNac)} · ${edad(p.fNac)} años`],
+			[p.contactoDelTutor ? "Teléfono (del tutor)" : "Teléfono", telefonoE164(p.telefono)],
+			[p.contactoDelTutor ? "Correo (del tutor)" : "Correo", p.correo],
+			...(p.tutor ? ([["Padre, madre o tutor", p.tutor]] as [string, string][]) : []),
+		]
+	: [];
+---
+
+<LayoutAdmin pagina={p ? `${p.nombre} ${p.apePat}` : "Paciente"}>
+	<a href="/empleado/admin/pacientes" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+		<IconArrowLeft className="size-4" />
+		Pacientes
+	</a>
+	<section class="flex flex-col gap-6 rounded-xl border bg-card p-6 shadow-sm">
+		{
+			!p ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{problema}
+				</div>
+			) : (
+				<>
+					<header class="flex flex-wrap items-start justify-between gap-3">
+						<div>
+							<h1 class="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight">
+								{p.nombre} {p.apePat} {p.apeMat}
+								{resumen?.fBaja && (
+									<span class="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+										Dado de baja el {fecha(resumen.fBaja)}
+									</span>
+								)}
+							</h1>
+							<p class="mt-1 text-sm text-muted-foreground">Paciente</p>
+						</div>
+						<AccionesPaciente
+							client:load
+							actual={{ curp: p.curp, nombre: p.nombre, apePat: p.apePat, apeMat: p.apeMat, fNac: p.fNac }}
+							activo={!resumen?.fBaja}
+							fNacMin={format(subYears(hoy, 120), "yyyy-MM-dd")}
+							fNacMax={format(hoy, "yyyy-MM-dd")}
+						/>
+					</header>
+					<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+						{datos.map(([etiqueta, v]) => (
+							<div class="rounded-lg border p-3">
+								<dt class="text-xs text-muted-foreground">{etiqueta}</dt>
+								<dd class:list={["font-medium break-words", etiqueta === "CURP" && "font-mono"]}>{v}</dd>
+							</div>
+						))}
+					</dl>
+				</>
+			)
+		}
+	</section>
+</LayoutAdmin>

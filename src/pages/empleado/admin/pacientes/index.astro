@@ -1,0 +1,26 @@
+---
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import BuscadorPacientes from "@/components/empleado/BuscadorPacientes.astro";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { PacienteResumen } from "@/lib/recepcion";
+
+const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 60);
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const res = q
+	? await apiRequest<PacienteResumen[]>(`/v1/paciente?busqueda=${encodeURIComponent(q)}`, { token })
+	: null;
+if (res?.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+---
+
+<LayoutAdmin pagina="Pacientes">
+	<BuscadorPacientes
+		q={q}
+		res={res}
+		base="/empleado/admin/pacientes"
+		descripcion="Busca por nombre, apellidos o CURP para corregir sus datos o darlo de baja."
+	/>
+</LayoutAdmin>

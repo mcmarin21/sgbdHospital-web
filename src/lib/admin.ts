@@ -70,3 +70,12 @@ export const COLOR_ESTADO: Record<string, string> = {
 	Aprobada: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
 	Rechazada: "bg-muted text-muted-foreground",
 };
+
+/**
+ * Motivos de baja que puede registrar la administración (ids de motivo_baja en Llenado.sql); los otros dos los
+ * registra el sistema (5 citas sin pagar) o el propio paciente (baja voluntaria).
+ */
+export const MOTIVOS_BAJA_ADMIN = [
+	{ id: 2, texto: "Situación legal" },
+	{ id: 3, texto: "Fallecimiento" },
+] as const;
