@@ -37,18 +37,19 @@ export const atencion = {
 	}),
 
 	/**
-	 * Recepción: cancela en representación del doctor. La cita queda "Cancelada Doctor" y,
-	 * si estaba pagada, se reembolsa completa. Solo antes de que empiece.
+	 * Recepción: cancela una cita antes de que empiece.
+	 * - PACIENTE: a petición del paciente; aplica la política (100 %, 50 % o nada según la anticipación).
+	 * - DOCTOR: en representación del doctor; queda "Cancelada Doctor" y se reembolsa completa.
 	 */
-	cancelarPorDoctor: defineAction({
-		input: z.object({ idCita, curp: z.string().trim().length(18) }),
-		handler: async ({ idCita, curp }, ctx): Promise<AtencionResponse> => {
+	cancelarCita: defineAction({
+		input: z.object({ idCita, curp: z.string().trim().length(18), origen: z.enum(["PACIENTE", "DOCTOR"]) }),
+		handler: async ({ idCita, curp, origen }, ctx): Promise<AtencionResponse> => {
 			const token = ctx.cookies.get(AUTH_COOKIE)?.value;
 			if (!token) return SESION_VENCIDA;
 			const res = await apiRequest(`/v1/cita/${idCita}/cancelacion`, {
 				method: "POST",
 				token,
-				body: { curp, origen: "DOCTOR" },
+				body: { curp, origen },
 			});
 			return { error: !res.ok, mensaje: res.mensaje };
 		},
