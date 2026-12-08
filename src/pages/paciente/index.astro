@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/core/ui/button";
 import Header from "@/models/paciente/header.astro";
 import { apiRequest, AUTH_COOKIE, curpDelToken } from "@/lib/api";
 import type { CitaPaciente } from "@/lib/citas";
+import { format } from "date-fns";
 
 // Obtener token y CURP del usuario
 const token = Astro.cookies.get(AUTH_COOKIE)?.value;
@@ -35,6 +36,11 @@ const citasPasadas: CitaPaciente[] = [];
 
 const estadosPorPagar = new Set(["Pago pendiente"]);
 const estadosProximas = new Set(["Pagada", "En atención"]);
+const estadosCancelados = new Set([
+	"Cancelada por falta de pago",
+	"Cancelada por paciente",
+	"Cancelada Doctor",
+]);
 
 if (res.ok && res.data) {
 	for (const cita of res.data) {
@@ -42,6 +48,8 @@ if (res.ok && res.data) {
 			citasPorPagar.push(cita);
 		} else if (estadosProximas.has(cita.estado)) {
 			citasProximas.push(cita);
+		} else if (estadosCancelados.has(cita.estado)) {
+			citasPasadas.push(cita);
 		} else {
 			citasPasadas.push(cita);
 		}
@@ -76,10 +84,11 @@ if (res.ok && res.data) {
 							id={cita.idCita}
 							doctorName={cita.nombreDoctor}
 							date={cita.fecha}
-							time={cita.fecha}
+							time={format(new Date(cita.fecha), "HH:mm")}
 							floor={cita.piso ?? 0}
 							roomNumber={cita.consultorio ?? 0}
 							specialty={cita.especialidad}
+							estado={cita.estado}
 						/>
 					))}
 				</main>
@@ -96,10 +105,11 @@ if (res.ok && res.data) {
 							id={cita.idCita}
 							doctorName={cita.nombreDoctor}
 							date={cita.fecha}
-							time={cita.fecha}
+							time={format(new Date(cita.fecha), "HH:mm")}
 							floor={cita.piso ?? 0}
 							roomNumber={cita.consultorio ?? 0}
 							specialty={cita.especialidad}
+							estado={cita.estado}
 						/>
 					))}
 				</main>
@@ -116,10 +126,11 @@ if (res.ok && res.data) {
 							id={cita.idCita}
 							doctorName={cita.nombreDoctor}
 							date={cita.fecha}
-							time={cita.fecha}
+							time={format(new Date(cita.fecha), "HH:mm")}
 							floor={cita.piso ?? 0}
 							roomNumber={cita.consultorio ?? 0}
 							specialty={cita.especialidad}
+							estado={cita.estado}
 						/>
 					))}
 				</main>

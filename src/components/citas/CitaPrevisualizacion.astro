@@ -1,19 +1,26 @@
 ---
 import { IconBuilding } from "@tabler/icons-react";
 import { buttonVariants } from "../core/ui/button";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
 
 interface Props {
 	doctorName: string;
-	date: string; // e.g., "2026-12-07"
+	date: string; // e.g., "2026-12-16T08:00:00"
 	time: string; // e.g., "10:30 AM"
 	floor: number | string;
 	roomNumber: number | string;
 	specialty: string;
 	id: string | number;
+	estado: string;
 }
 
-const { doctorName, date, time, floor, roomNumber, specialty, id } =
+const { doctorName, date, time, floor, roomNumber, specialty, id, estado } =
 	Astro.props;
+
+const fechaFormateada = format(new Date(date), "EEEE d 'de' MMMM 'de' yyyy", {
+	locale: es,
+});
 ---
 
 <div class="bg-card border border-border rounded-lg p-5 flex flex-col gap-4">
@@ -23,13 +30,20 @@ const { doctorName, date, time, floor, roomNumber, specialty, id } =
 			<h3 class="text-lg font-semibold truncate text-card-foreground">
 				{doctorName}
 			</h3>
-			<span class="inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-				{specialty}
-			</span>
+			<div class="flex items-center gap-2 mt-1">
+				<span class="inline-block text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+					{specialty}
+				</span>
+				<span class="inline-block text-xs font-medium px-2 py-0.5 rounded-full border {estadoClaseFinal}">
+					{estado}
+				</span>
+			</div>
 		</div>
 		<!-- Fecha y hora destacadas -->
 		<div class="text-right shrink-0">
-			<p class="text-sm font-medium text-card-foreground">{date}</p>
+			<p class="text-sm font-medium text-card-foreground">
+				{fechaFormateada}
+			</p>
 			<p class="text-sm text-muted-foreground">{time}</p>
 		</div>
 	</div>
@@ -38,7 +52,7 @@ const { doctorName, date, time, floor, roomNumber, specialty, id } =
 	<div class="flex items-center gap-4 text-sm text-muted-foreground justify-between">
 		<span class="flex items-center gap-2">
 			<IconBuilding />
-			Piso {floor}, Sala {roomNumber}
+			Piso {floor}, Consultorio {roomNumber}
 		</span>
 		<a
 			href={`/paciente/cita/${id}`}
