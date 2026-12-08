@@ -6,7 +6,7 @@ const texto = z.string().trim().max(50).optional().transform((v) => v || undefin
 
 export const cuenta = {
 	/**
-	 * Recepcionista: pide cambiar datos sensibles; cada dato con valor genera una solicitud que aprueba
+	 * Doctor o recepcionista: pide cambiar datos sensibles; cada dato con valor genera una solicitud que aprueba
 	 * la administración. Los vacíos no se mandan.
 	 */
 	solicitarCambio: defineAction({
@@ -27,6 +27,14 @@ export const cuenta = {
 				.transform((v) => v || undefined)
 				.pipe(z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()),
 			ventanilla: z.number().int().positive().max(99).optional(),
+			cedulaProfesional: z
+				.string()
+				.trim()
+				.optional()
+				.transform((v) => v || undefined)
+				.pipe(z.string().regex(/^\d{7,8}$/, "La cédula tiene 7 u 8 dígitos").optional()),
+			idEspecialidad: z.number().int().positive().optional(),
+			idConsultorio: z.number().int().positive().optional(),
 		}),
 		handler: async (input, ctx): Promise<{ error: boolean; mensaje: string }> => {
 			const token = ctx.cookies.get(AUTH_COOKIE)?.value;

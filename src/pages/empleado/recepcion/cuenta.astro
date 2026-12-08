@@ -1,106 +1,17 @@
 ---
 import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
-import SolicitarCambio from "@/components/empleado/recepcion/SolicitarCambio";
-import { IconAlertTriangle } from "@tabler/icons-react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
-import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import MiCuenta from "@/components/empleado/MiCuenta.astro";
+import { AUTH_COOKIE } from "@/lib/api";
 import { LOGIN_EMPLEADO } from "@/lib/sesion";
-import { CAMPOS, type MiEmpleado, type SolicitudCambio as Solicitud } from "@/lib/cuenta";
+import { cargarCuenta } from "@/lib/cuentaServidor";
 
-const token = Astro.cookies.get(AUTH_COOKIE)?.value;
-const [yoRes, solicitudesRes] = await Promise.all([
-	apiRequest<MiEmpleado>("/v1/empleado/yo", { token }),
-	apiRequest<Solicitud[]>("/v1/empleado/solicitud-cambio", { token }),
-]);
-if (yoRes.status === 401 || solicitudesRes.status === 401) {
+const datos = await cargarCuenta(Astro.cookies.get(AUTH_COOKIE)?.value);
+if (datos.sesionVencida) {
 	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
 	return Astro.redirect(LOGIN_EMPLEADO);
 }
-const yo = yoRes.data;
-const solicitudes = [...(solicitudesRes.data ?? [])].sort((a, b) => b.fSolicitud.localeCompare(a.fSolicitud));
-
-const fecha = (f: string) => format(new Date(`${f}T00:00:00`), "d 'de' MMMM 'de' yyyy", { locale: es });
-const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
-/** Las fechas de nacimiento se guardan como YYYY-MM-DD; se muestran legibles. */
-const valor = (s: Solicitud) => (s.campo === "f_nac" ? fecha(s.valorNuevo) : s.valorNuevo);
-const COLOR: Record<string, string> = {
-	Pendiente: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-	Aprobada: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-	Rechazada: "bg-muted text-muted-foreground",
-};
-const datos = yo
-	? [
-			["Número de empleado", String(yo.numeroEmpleado)],
-			["CURP", yo.curp],
-			["Fecha de nacimiento", fecha(yo.fNac)],
-			["Contratación", fecha(yo.fContratacion)],
-			["Turno", yo.turno ?? "Sin turno asignado"],
-			["Ventanilla", yo.ventanilla != null ? String(yo.ventanilla) : "Sin ventanilla"],
-		]
-	: [];
 ---
 
 <LayoutRecepcion pagina="Mi cuenta">
-	<section class="flex flex-col gap-6 rounded-xl border bg-card p-6 shadow-sm">
-		{
-			!yo ? (
-				<div class="flex items-center gap-2 text-sm text-destructive">
-					<IconAlertTriangle className="size-4" />
-					{yoRes.mensaje}
-				</div>
-			) : (
-				<>
-					<header class="flex flex-wrap items-start justify-between gap-3">
-						<div>
-							<h1 class="text-2xl font-bold tracking-tight">{yo.nombreCompleto}</h1>
-							<p class="mt-1 text-sm text-muted-foreground">
-								{yo.perfil}. Para cambiar tus datos envía una solicitud; la administración la revisa.
-							</p>
-						</div>
-						<SolicitarCambio client:load ventanillaActual={yo.ventanilla} />
-					</header>
-					<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-						{datos.map(([etiqueta, v]) => (
-							<div class="rounded-lg border p-3">
-								<dt class="text-xs text-muted-foreground">{etiqueta}</dt>
-								<dd class:list={["font-medium", etiqueta === "CURP" && "font-mono"]}>{v}</dd>
-							</div>
-						))}
-					</dl>
-				</>
-			)
-		}
-
-		<div class="flex flex-col gap-3">
-			<h2 class="text-lg font-semibold">Mis solicitudes de cambio</h2>
-			{
-				!solicitudesRes.ok ? (
-					<p class="text-sm text-destructive">{solicitudesRes.mensaje}</p>
-				) : solicitudes.length === 0 ? (
-					<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-						No has solicitado cambios.
-					</p>
-				) : (
-					<ul class="divide-y rounded-lg border">
-						{solicitudes.map((s) => (
-							<li class="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">
-								<div class="min-w-0 flex-1">
-									<p class="text-sm">
-										<span class="text-muted-foreground">{CAMPOS[s.campo] ?? s.campo}:</span>{" "}
-										<span class="font-medium">{valor(s)}</span>
-									</p>
-									<p class="text-xs text-muted-foreground">
-										Enviada el {momento(s.fSolicitud)}
-										{s.fResolucion && ` · resuelta el ${momento(s.fResolucion)}`}
-									</p>
-								</div>
-								<span class:list={["rounded-full px-2 py-0.5 text-xs font-medium", COLOR[s.estado]]}>{s.estado}</span>
-							</li>
-						))}
-					</ul>
-				)
-			}
-		</div>
-	</section>
+	<MiCuenta datos={datos} />
 </LayoutRecepcion>
