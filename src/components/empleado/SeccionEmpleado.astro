@@ -19,9 +19,10 @@ const sesion = leerToken(Astro.cookies.get(AUTH_COOKIE)?.value);
 
 <CommonHead title={`${pestana} | Hospital`}>
 	<div class="flex min-h-dvh flex-col">
-		<Header />
+		<!-- Al imprimir (p. ej. un tique) solo sale el contenido. -->
+		<div class="contents print:hidden"><Header /></div>
 		<main class="flex-1">
-			<div class="mx-auto flex max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6">
+			<div class="mx-auto flex max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6 print:max-w-none print:p-0">
 				<slot name="menu" />
 				{bienvenida && (
 					<section class="my-4">
@@ -38,6 +39,6 @@ const sesion = leerToken(Astro.cookies.get(AUTH_COOKIE)?.value);
 				</slot>
 			</div>
 		</main>
-		<Footer />
+		<div class="contents print:hidden"><Footer /></div>
 	</div>
 </CommonHead>

@@ -28,7 +28,7 @@ const activa = (s: (typeof SECCIONES)[number]) =>
 	!!s.href && (s.exacta ? ruta === s.href : dentroDe(ruta, s.href));
 ---
 
-<nav aria-label="Secciones de recepción" class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+<nav aria-label="Secciones de recepción" class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 print:hidden">
 	<ul class="flex w-max gap-1 rounded-xl border bg-card p-1 shadow-sm">
 		{
 			SECCIONES.map((s) => (
