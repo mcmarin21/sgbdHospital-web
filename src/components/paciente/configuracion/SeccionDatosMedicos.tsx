@@ -12,6 +12,9 @@ interface Props {
 	tiposSangre: string[];
 	alergias: Padecimiento[];
 	enfermedadesCronicas: Padecimiento[];
+	/** Catálogos de tipos (GET /v1/tipo-alergia y /v1/tipo-enfermedad-cronica). */
+	tiposAlergia: string[];
+	tiposEnfermedad: string[];
 }
 
 const SELECT =
@@ -32,12 +35,14 @@ export default function SeccionDatosMedicos(props: Props) {
 				titulo="Alergias"
 				placeholder="Ej. Penicilina"
 				inicial={props.alergias}
+				tipos={props.tiposAlergia}
 			/>
 			<ListaPadecimientos
 				tipo="enfermedad-cronica"
 				titulo="Enfermedades crónicas"
 				placeholder="Ej. Hipertensión"
 				inicial={props.enfermedadesCronicas}
+				tipos={props.tiposEnfermedad}
 			/>
 		</section>
 	);
@@ -126,12 +131,18 @@ interface ListaProps {
 	titulo: string;
 	placeholder: string;
 	inicial: Padecimiento[];
+	tipos: string[];
 }
 
+/** "Otra" es el tipo que el server usa cuando no se elige ninguno. */
+const TIPO_POR_DEFECTO = "Otra";
+
 /** Alergias o enfermedades crónicas: se agregan por nombre y se quitan al momento. */
-function ListaPadecimientos({ tipo, titulo, placeholder, inicial }: ListaProps) {
+function ListaPadecimientos({ tipo, titulo, placeholder, inicial, tipos }: ListaProps) {
 	const [lista, setLista] = useState(inicial);
 	const [nombre, setNombre] = useState("");
+	const porDefecto = tipos.includes(TIPO_POR_DEFECTO) ? TIPO_POR_DEFECTO : (tipos[0] ?? "");
+	const [tipoCatalogo, setTipoCatalogo] = useState(porDefecto);
 	const [ocupado, setOcupado] = useState<number | "nuevo" | null>(null);
 
 	async function agregar(e: React.FormEvent) {
@@ -139,12 +150,17 @@ function ListaPadecimientos({ tipo, titulo, placeholder, inicial }: ListaProps) 
 		const limpio = nombre.trim();
 		if (!limpio) return;
 		setOcupado("nuevo");
-		const res = await actions.perfil.agregarPadecimiento({ tipo, nombre: limpio });
+		const res = await actions.perfil.agregarPadecimiento({
+			tipo,
+			nombre: limpio,
+			tipoCatalogo: tipoCatalogo || undefined,
+		});
 		setOcupado(null);
 		const error = errorDe(res);
 		if (error) return toast.error(error);
 		setLista(res.data?.data ?? lista);
 		setNombre("");
+		setTipoCatalogo(porDefecto);
 	}
 
 	async function quitar(p: Padecimiento) {
@@ -169,6 +185,7 @@ function ListaPadecimientos({ tipo, titulo, placeholder, inicial }: ListaProps) 
 							className="flex items-center gap-1 rounded-full border bg-background py-0.5 pr-1 pl-3 text-sm"
 						>
 							{p.nombre}
+							{p.tipo && <span className="text-muted-foreground">· {p.tipo}</span>}
 							<Button
 								type="button"
 								variant="ghost"
@@ -183,7 +200,7 @@ function ListaPadecimientos({ tipo, titulo, placeholder, inicial }: ListaProps) 
 					))}
 				</ul>
 			)}
-			<form onSubmit={agregar} className="flex max-w-sm gap-2">
+			<form onSubmit={agregar} className="flex max-w-lg flex-wrap gap-2 sm:flex-nowrap">
 				<Input
 					aria-label={`Agregar ${titulo.toLowerCase()}`}
 					placeholder={placeholder}
@@ -192,11 +209,29 @@ function ListaPadecimientos({ tipo, titulo, placeholder, inicial }: ListaProps) 
 					disabled={ocupado !== null}
 					onChange={(e) => setNombre(e.target.value)}
 				/>
+				{tipos.length > 0 && (
+					<select
+						aria-label={`Tipo de ${titulo.toLowerCase()}`}
+						className={SELECT}
+						value={tipoCatalogo}
+						disabled={ocupado !== null}
+						onChange={(e) => setTipoCatalogo(e.target.value)}
+					>
+						{tipos.map((t) => (
+							<option key={t} value={t}>
+								{t}
+							</option>
+						))}
+					</select>
+				)}
 				<Button type="submit" variant="outline" disabled={!nombre.trim() || ocupado !== null}>
 					{ocupado === "nuevo" ? <IconLoader2 className="animate-spin" /> : <IconPlus />}
 					Agregar
 				</Button>
 			</form>
+			<p className="text-xs text-muted-foreground">
+				El tipo solo se guarda si es nueva en el catálogo del hospital; si ya existe, conserva el suyo.
+			</p>
 		</div>
 	);
 }
