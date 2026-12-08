@@ -3,14 +3,19 @@ import { actions } from "astro:actions";
 import { IconLogout } from "@tabler/icons-react";
 import { Button } from "@/components/core/ui/button";
 
-export default function LogoutButton() {
+interface Props {
+	/** A dónde ir después de cerrar sesión. */
+	redirectTo?: string;
+}
+
+export default function LogoutButton({ redirectTo = "/account/login" }: Props) {
 	const [loading, setLoading] = useState(false);
 
 	async function handleLogout() {
 		try {
 			await actions.paciente.logout();
 		} finally {
-			window.location.href = "/account/login";
+			window.location.href = redirectTo;
 		}
 	}
 

@@ -1,0 +1,36 @@
+---
+import CommonHead from "@/layouts/core/CommonHead.astro";
+import Header from "@/models/empleado/header.astro";
+import Footer from "@/models/core/Footer.astro";
+import { AUTH_COOKIE, leerToken } from "@/lib/api";
+
+interface Props {
+	/** Título de la pestaña y de la sección, p. ej. "Doctor". */
+	titulo: string;
+}
+
+const { titulo } = Astro.props;
+const sesion = leerToken(Astro.cookies.get(AUTH_COOKIE)?.value);
+---
+
+<CommonHead title={`${titulo} | Hospital`}>
+	<div class="flex min-h-dvh flex-col">
+		<Header />
+		<main class="flex-1">
+			<div class="mx-auto flex max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6">
+				<section class="my-4">
+					<p class="text-sm font-medium text-primary">{titulo}</p>
+					<h1 class="text-3xl font-bold">
+						¡Bienvenid@, {sesion?.nombre.split(" ")[0]}!
+					</h1>
+				</section>
+				<slot>
+					<section class="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
+						Esta sección todavía está en construcción.
+					</section>
+				</slot>
+			</div>
+		</main>
+		<Footer />
+	</div>
+</CommonHead>
