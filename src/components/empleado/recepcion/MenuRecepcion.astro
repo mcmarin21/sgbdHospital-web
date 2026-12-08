@@ -20,7 +20,7 @@ const SECCIONES = [
 	{ texto: "Caja", href: `${BASE}/caja`, icono: IconCashRegister },
 	{ texto: "Estudios", href: `${BASE}/estudios`, icono: IconMicroscope },
 	{ texto: "Almacén", href: `${BASE}/almacen`, icono: IconBuildingWarehouse },
-	{ texto: "Mi cuenta", icono: IconUserCircle },
+	{ texto: "Mi cuenta", href: `${BASE}/cuenta`, icono: IconUserCircle },
 ];
 
 const ruta = Astro.url.pathname.replace(/\/$/, "") || "/";
