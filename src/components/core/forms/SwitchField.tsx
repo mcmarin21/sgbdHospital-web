@@ -1,4 +1,4 @@
-import type {BaseFieldProps} from "@/components/core/forms/Fields.tsx";
+import type {BaseFieldProps} from "@/components/core/forms/FieldProps";
 import {Controller, useFormContext} from "react-hook-form";
 import React from "react";
 import {Field, FieldContent, FieldDescription, FieldError, FieldLabel} from "@/components/core/ui/field.tsx";

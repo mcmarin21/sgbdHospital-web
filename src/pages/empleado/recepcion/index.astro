@@ -1,5 +1,31 @@
 ---
 import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import CitasDeHoy from "@/components/empleado/recepcion/CitasDeHoy";
+import { Toaster } from "@/components/core/ui/sonner";
+import { IconAlertTriangle } from "@tabler/icons-react";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { CitaDelDia } from "@/lib/atencion";
+
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const res = await apiRequest<CitaDelDia[]>("/v1/cita/dia", { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
 ---
 
-<SeccionEmpleado titulo="Recepción" />
+<SeccionEmpleado titulo="Recepción">
+	{
+		res.ok ? (
+			<CitasDeHoy client:load inicial={res.data ?? []} />
+		) : (
+			<section class="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-sm">
+				<IconAlertTriangle className="size-8 text-destructive" />
+				<h2 class="text-lg font-semibold">No pudimos cargar las citas de hoy</h2>
+				<p class="text-sm text-muted-foreground">{res.mensaje}</p>
+			</section>
+		)
+	}
+	<Toaster client:load position="top-center" richColors />
+</SeccionEmpleado>

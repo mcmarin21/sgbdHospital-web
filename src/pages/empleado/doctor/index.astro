@@ -1,5 +1,99 @@
 ---
 import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
+import { buttonVariants } from "@/components/core/ui/button";
+import { IconAlertTriangle, IconChevronLeft, IconChevronRight, IconStethoscope } from "@tabler/icons-react";
+import { addDays, format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { ESTADO } from "@/lib/citas";
+import { esFechaIso, fechaIso, type CitaPendiente } from "@/lib/atencion";
+
+const param = Astro.url.searchParams.get("fecha");
+const hoy = fechaIso(new Date());
+const fecha = esFechaIso(param) ? param : hoy;
+const dia = new Date(`${fecha}T00:00:00`);
+
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const res = await apiRequest<CitaPendiente[]>(`/v1/doctor/agenda?fecha=${fecha}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const citas = res.data ?? [];
+
+const enlaceDia = (d: Date) => `/empleado/doctor?fecha=${fechaIso(d)}`;
+const titulo = fecha === hoy ? "Hoy" : format(dia, "EEEE d 'de' MMMM", { locale: es });
 ---
 
-<SeccionEmpleado titulo="Doctor" />
+<SeccionEmpleado titulo="Doctor">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-wrap items-end justify-between gap-3">
+			<div>
+				<h2 class="text-lg font-semibold">Mi agenda · <span class="capitalize">{titulo}</span></h2>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Citas por atender. Cuando recepción registra la llegada del paciente, la cita queda lista para
+					atenderse.
+				</p>
+			</div>
+			<nav class="flex items-center gap-2" aria-label="Cambiar de día">
+				<a href={enlaceDia(addDays(dia, -1))} class={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Día anterior">
+					<IconChevronLeft />
+				</a>
+				<form method="get" class="flex items-center gap-2">
+					<input
+						type="date"
+						name="fecha"
+						value={fecha}
+						aria-label="Fecha"
+						class="h-8 rounded-lg border bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+						onchange="this.form.submit()"
+					/>
+				</form>
+				<a href={enlaceDia(addDays(dia, 1))} class={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Día siguiente">
+					<IconChevronRight />
+				</a>
+				{fecha !== hoy && (
+					<a href="/empleado/doctor" class={buttonVariants({ variant: "ghost", size: "sm" })}>Hoy</a>
+				)}
+			</nav>
+		</header>
+
+		{
+			!res.ok ? (
+				<div class="flex flex-col items-center gap-2 p-6 text-center">
+					<IconAlertTriangle className="size-7 text-destructive" />
+					<p class="text-sm text-muted-foreground">{res.mensaje}</p>
+				</div>
+			) : citas.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					No tienes citas pendientes este día.
+				</p>
+			) : (
+				<ul class="divide-y">
+					{citas.map((c) => (
+						<li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+							<span class="w-14 text-lg font-semibold tabular-nums">{format(new Date(c.fecha), "HH:mm")}</span>
+							<div class="min-w-0 flex-1">
+								<p class="truncate font-medium">{c.nombrePaciente}</p>
+								<p class="truncate text-xs text-muted-foreground">{c.curp}</p>
+							</div>
+							<div class="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+								<EstadoCitaBadge estado={c.estado} />
+								{c.estado === ESTADO.EN_ATENCION ? (
+									<a href={`/empleado/doctor/cita/${c.idCita}?fecha=${fecha}`} class={buttonVariants({ size: "sm" })}>
+										<IconStethoscope />
+										Atender
+									</a>
+								) : (
+									<span class="text-xs text-muted-foreground">Esperando llegada</span>
+								)}
+							</div>
+						</li>
+					))}
+				</ul>
+			)
+		}
+	</section>
+</SeccionEmpleado>

@@ -1,7 +1,7 @@
 import {Controller, useFormContext} from "react-hook-form";
 import * as React from "react";
 import {Field, FieldDescription, FieldError, FieldLabel} from "@/components/core/ui/field.tsx";
-import type {BaseFieldProps, Option} from "@/components/core/forms/Fields.tsx";
+import type {BaseFieldProps} from "@/components/core/forms/FieldProps";
 import {Textarea} from "@/components/core/ui/textarea.tsx";
 
 
