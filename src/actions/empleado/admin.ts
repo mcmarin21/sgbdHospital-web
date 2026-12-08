@@ -2,6 +2,7 @@ import { defineAction } from "astro:actions";
 import { z } from "astro/zod";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
 import type { AccionEmpleado } from "@/lib/admin";
+import type { CitaCancelada } from "@/lib/doctores";
 
 interface AdminResponse<T> {
 	error: boolean;
@@ -90,11 +91,14 @@ export const admin = {
 			),
 	}),
 
-	/** Aprueba o rechaza un cambio de datos; al aprobar el server vuelve a revisar los conflictos. */
+	/**
+	 * Aprueba o rechaza un cambio de datos; al aprobar el server vuelve a revisar los conflictos. Si es un cambio de
+	 * turno de un doctor, regresa las citas que se cancelaron.
+	 */
 	resolverCambio: defineAction({
 		input: z.object({ idSolicitud: z.number().int().positive(), aprobar: z.boolean() }),
 		handler: ({ idSolicitud, aprobar }, ctx) =>
-			llamar(
+			llamar<{ citasCanceladas: CitaCancelada[] }>(
 				ctx.cookies.get(AUTH_COOKIE)?.value,
 				`/v1/admin/solicitud-cambio/${idSolicitud}/resolucion`,
 				"POST",

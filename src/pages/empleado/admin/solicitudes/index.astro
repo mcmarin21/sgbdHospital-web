@@ -45,7 +45,7 @@ const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale
 			<div>
 				<h1 class="text-2xl font-bold tracking-tight">Solicitudes</h1>
 				<p class="mt-1 text-sm text-muted-foreground">
-					Cambios de datos que piden doctores y recepcionistas. Cada dato es una solicitud.
+					Cambios de datos y de turno que piden doctores y recepcionistas. Cada dato es una solicitud.
 				</p>
 			</div>
 			<PestanasSolicitudes
@@ -92,6 +92,8 @@ const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale
 									client:visible
 									tipo="cambio"
 									idSolicitud={s.idSolicitud}
+									campo={s.campo}
+									nombreEmpleado={s.nombreEmpleado}
 									resumen={`${s.nombreEmpleado}: ${CAMPOS[s.campo] ?? s.campo} → ${valor(s)}`}
 								/>
 							) : (

@@ -89,6 +89,7 @@ const dias = (v: VacacionesAdmin) =>
 										client:visible
 										tipo="vacaciones"
 										idSolicitud={v.idSolicitud}
+										nombreEmpleado={v.nombreEmpleado}
 										resumen={`${v.nombreEmpleado}: del ${dia(v.fInicio)} al ${dia(v.fFin)}`}
 										puedeAprobar={!empezo}
 										motivoNoAprobar="El periodo ya empezó"

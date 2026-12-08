@@ -3,11 +3,14 @@ import { actions } from "astro:actions";
 import { IconPencil } from "@tabler/icons-react";
 import { Input } from "@/components/core/ui/input";
 import DialogoAccion, { Campo, claseSelect } from "@/components/empleado/DialogoAccion";
+import { TURNOS, type Turno } from "@/lib/admin";
 
 interface Props {
 	/** Recepcionista: ventanilla. Doctor: cédula, especialidad y consultorio. */
 	perfil: "Recepcionista" | "Doctor";
 	ventanillaActual?: number | null;
+	/** "Matutino", "Vespertino" o null. */
+	turnoActual?: string | null;
 	especialidades?: { id: number; nombre: string }[];
 	consultorios?: { id: number; texto: string }[];
 }
@@ -22,12 +25,19 @@ const VACIO = {
 	cedulaProfesional: "",
 	idEspecialidad: "",
 	idConsultorio: "",
+	turno: "",
 };
 
 const numero = (v: string) => (v ? Number(v) : undefined);
 
 /** Formulario para pedir a la administración el cambio de datos sensibles; solo se mandan los llenos. */
-export default function SolicitarCambio({ perfil, ventanillaActual, especialidades = [], consultorios = [] }: Props) {
+export default function SolicitarCambio({
+	perfil,
+	ventanillaActual,
+	turnoActual,
+	especialidades = [],
+	consultorios = [],
+}: Props) {
 	const [datos, setDatos] = useState(VACIO);
 	const cambiar = (campo: keyof typeof VACIO) => (e: { target: { value: string } }) =>
 		setDatos((d) => ({ ...d, [campo]: campo === "curp" ? e.target.value.toUpperCase() : e.target.value }));
@@ -50,6 +60,7 @@ export default function SolicitarCambio({ perfil, ventanillaActual, especialidad
 					apeMat: datos.apeMat,
 					curp: datos.curp,
 					fNac: datos.fNac,
+					turno: (datos.turno || undefined) as Turno | undefined,
 					...(doctor
 						? {
 								cedulaProfesional: datos.cedulaProfesional,
@@ -75,6 +86,25 @@ export default function SolicitarCambio({ perfil, ventanillaActual, especialidad
 				</Campo>
 				<Campo etiqueta="Fecha de nacimiento">
 					<Input type="date" value={datos.fNac} onChange={cambiar("fNac")} />
+				</Campo>
+				<Campo
+					etiqueta="Turno"
+					nota={
+						perfil === "Doctor"
+							? "Si se aprueba, tus citas fuera del nuevo turno se cancelan."
+							: turnoActual
+								? `Ahora: ${turnoActual}`
+								: undefined
+					}
+				>
+					<select value={datos.turno} onChange={cambiar("turno")} className={claseSelect}>
+						<option value="">Sin cambio</option>
+						{TURNOS.filter((t) => !turnoActual || !t.texto.startsWith(turnoActual)).map((t) => (
+							<option key={t.valor} value={t.valor}>
+								{t.texto}
+							</option>
+						))}
+					</select>
 				</Campo>
 				{doctor ? (
 					<>

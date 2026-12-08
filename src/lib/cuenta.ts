@@ -41,6 +41,7 @@ export const CAMPOS: Record<string, string> = {
 	especialidad: "Especialidad",
 	consultorio: "Consultorio",
 	ventanilla: "Ventanilla",
+	turno: "Turno",
 };
 
 /**
@@ -54,6 +55,7 @@ export function valorSolicitud(
 	consultorios: { id: number; texto: string }[],
 ): string {
 	if (campo === "f_nac") return format(new Date(`${valor}T00:00:00`), "d 'de' MMMM 'de' yyyy", { locale: es });
+	if (campo === "turno") return valor === "M" ? "Matutino" : valor === "V" ? "Vespertino" : valor;
 	if (campo === "especialidad") return especialidades.find((e) => String(e.id) === valor)?.nombre ?? valor;
 	if (campo === "consultorio") return consultorios.find((c) => String(c.id) === valor)?.texto ?? valor;
 	return valor;

@@ -35,6 +35,7 @@ export const cuenta = {
 				.pipe(z.string().regex(/^\d{7,8}$/, "La cédula tiene 7 u 8 dígitos").optional()),
 			idEspecialidad: z.number().int().positive().optional(),
 			idConsultorio: z.number().int().positive().optional(),
+			turno: z.enum(["MATUTINO", "VESPERTINO"]).optional(),
 		}),
 		handler: async (input, ctx): Promise<{ error: boolean; mensaje: string }> => {
 			const token = ctx.cookies.get(AUTH_COOKIE)?.value;
