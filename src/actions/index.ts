@@ -3,6 +3,7 @@ import { perfil } from "@/actions/account/perfil.ts";
 import { empleado } from "@/actions/account/empleado.ts";
 import { atencion } from "@/actions/empleado/atencion.ts";
 import { emergencias } from "@/actions/empleado/emergencias.ts";
+import { caja } from "@/actions/empleado/caja.ts";
 import { cita } from "@/actions/citas/cita.ts";
 import { agenda } from "@/actions/citas/agenda.ts";
 
@@ -12,6 +13,7 @@ export const server = {
     empleado,
     atencion,
     emergencias,
+    caja,
     cita,
     agenda,
 };

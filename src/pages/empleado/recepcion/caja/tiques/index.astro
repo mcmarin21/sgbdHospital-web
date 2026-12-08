@@ -1,0 +1,102 @@
+---
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import PestanasCaja from "@/components/empleado/recepcion/PestanasCaja.astro";
+import { buttonVariants } from "@/components/core/ui/button";
+import { IconAlertTriangle, IconChevronRight } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { pesos, type TiqueResumen } from "@/lib/caja";
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const hoy = format(new Date(), "yyyy-MM-dd");
+const leer = (k: string) => {
+	const v = Astro.url.searchParams.get(k) ?? "";
+	return FECHA.test(v) ? v : "";
+};
+const hasta = leer("hasta") || hoy;
+const desde = leer("desde") || hasta;
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+const res = await apiRequest<TiqueResumen[]>(`/v1/caja/tique?desde=${desde}&hasta=${hasta}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const tiques = [...(res.data ?? [])].sort((a, b) => b.folio - a.folio);
+const suma = tiques.reduce((t, x) => t + x.total, 0);
+const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
+const claseFecha =
+	"h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+---
+
+<LayoutRecepcion pagina="Tiques">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Caja</h1>
+				<p class="mt-1 text-sm text-muted-foreground">Ventas registradas en caja; sin fechas, las de hoy.</p>
+			</div>
+			<PestanasCaja actual="tiques" />
+		</header>
+
+		<form method="get" class="flex flex-wrap items-end gap-3">
+			<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+				Desde
+				<input type="date" name="desde" value={desde} max={hoy} class={claseFecha} />
+			</label>
+			<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+				Hasta
+				<input type="date" name="hasta" value={hasta} max={hoy} class={claseFecha} />
+			</label>
+			<button type="submit" class={buttonVariants()}>Consultar</button>
+			{(desde !== hoy || hasta !== hoy) && (
+				<a href={Astro.url.pathname} class={buttonVariants({ variant: "ghost" })}>Hoy</a>
+			)}
+		</form>
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : tiques.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					No hay ventas en esas fechas.
+				</p>
+			) : (
+				<>
+					<p class="text-xs text-muted-foreground">
+						{tiques.length} {tiques.length === 1 ? "venta" : "ventas"} · {pesos(suma)}
+					</p>
+					<ul class="divide-y rounded-lg border">
+						{tiques.map((t) => (
+							<li>
+								<a
+									href={`/empleado/recepcion/caja/tiques/${t.folio}`}
+									class="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 transition-colors hover:bg-muted/50"
+								>
+									<span class="w-20 font-medium tabular-nums">#{t.folio}</span>
+									<div class="min-w-0 flex-1">
+										<p class="text-sm">{momento(t.fecha)}</p>
+										<p class="text-xs text-muted-foreground">
+											{t.recepcionista}
+											{t.ventanilla != null && ` · ventanilla ${t.ventanilla}`}
+										</p>
+									</div>
+									<span class="text-sm text-muted-foreground">
+										{t.conceptos} {t.conceptos === 1 ? "concepto" : "conceptos"}
+									</span>
+									<span class="w-24 text-right font-medium tabular-nums">{pesos(t.total)}</span>
+									<IconChevronRight className="hidden size-4 text-muted-foreground sm:block" />
+								</a>
+							</li>
+						))}
+					</ul>
+				</>
+			)
+		}
+	</section>
+</LayoutRecepcion>

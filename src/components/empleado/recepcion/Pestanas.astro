@@ -1,0 +1,49 @@
+---
+import type { ComponentType } from "react";
+
+export interface Pestana {
+	texto: string;
+	href: string;
+	icono: ComponentType<{ className?: string }>;
+	activa: boolean;
+	/** Número que se resalta junto al texto (p. ej. pendientes); 0 o null no se muestra. */
+	contador?: number | null;
+	tituloContador?: string;
+}
+
+interface Props {
+	/** Nombre del grupo para lectores de pantalla. */
+	etiqueta: string;
+	pestanas: Pestana[];
+}
+
+const { etiqueta, pestanas } = Astro.props;
+---
+
+<nav aria-label={etiqueta} class="flex gap-4 border-b">
+	{
+		pestanas.map((p) => (
+			<a
+				href={p.href}
+				aria-current={p.activa ? "page" : undefined}
+				class:list={[
+					"-mb-px inline-flex items-center gap-2 border-b-2 px-1 pb-2 text-sm font-medium transition-colors",
+					p.activa
+						? "border-primary text-foreground"
+						: "border-transparent text-muted-foreground hover:text-foreground",
+				]}
+			>
+				<p.icono className="size-4" />
+				{p.texto}
+				{!!p.contador && (
+					<span
+						class="rounded-full bg-destructive px-1.5 text-xs font-semibold text-white tabular-nums"
+						title={p.tituloContador}
+					>
+						{p.contador}
+					</span>
+				)}
+			</a>
+		))
+	}
+</nav>
