@@ -47,3 +47,11 @@ export interface Emergencia {
 export function esDeHoy(fecha: string, hoy = new Date()): boolean {
 	return fecha === format(hoy, "yyyy-MM-dd");
 }
+
+/** VacacionesResponse; estado: "Pendiente", "Aprobada" o "Rechazada". */
+export interface Vacaciones {
+	idSolicitud: number;
+	fInicio: string;
+	fFin: string;
+	estado: string;
+}
