@@ -1,0 +1,103 @@
+---
+import LayoutDoctor from "@/components/empleado/doctor/LayoutDoctor.astro";
+import Pestanas from "@/components/empleado/recepcion/Pestanas.astro";
+import RealizarEstudio from "@/components/empleado/doctor/RealizarEstudio";
+import { IconAlertTriangle, IconClipboardCheck, IconClockHour4 } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE, leerToken } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { Estudio } from "@/lib/recepcion";
+
+const realizados = Astro.url.searchParams.get("vista") === "realizados";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const cedula = leerToken(token)?.cedulaProfesional;
+
+// Por realizar: los de cualquier paciente. Realizados: los que este doctor registró (listos o ya entregados).
+const [porRealizar, listos, entregados] = await Promise.all([
+	apiRequest<Estudio[]>("/v1/estudio?estado=P", { token }),
+	realizados ? apiRequest<Estudio[]>("/v1/estudio?estado=R", { token }) : null,
+	realizados ? apiRequest<Estudio[]>("/v1/estudio?estado=E", { token }) : null,
+]);
+if ([porRealizar, listos, entregados].some((r) => r?.status === 401)) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const fallo = [porRealizar, listos, entregados].find((r) => r && !r.ok);
+const estudios = realizados
+	? [...(listos?.data ?? []), ...(entregados?.data ?? [])]
+			.filter((e) => e.cedulaProfesional === cedula)
+			.sort((a, b) => (b.fRealizacion ?? "").localeCompare(a.fRealizacion ?? ""))
+	: [...(porRealizar.data ?? [])].sort((a, b) => a.fSolicitud.localeCompare(b.fSolicitud));
+
+const fecha = (f: string) => format(new Date(f.length === 10 ? `${f}T00:00:00` : f), "d MMM yyyy", { locale: es });
+---
+
+<LayoutDoctor pagina="Estudios">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Estudios</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Estudios cobrados en caja. Al realizarlo, indica desde qué día se pueden recoger los resultados.
+				</p>
+			</div>
+			<Pestanas
+				etiqueta="Estudios"
+				pestanas={[
+					{
+						texto: "Por realizar",
+						href: Astro.url.pathname,
+						icono: IconClockHour4,
+						activa: !realizados,
+						contador: porRealizar.data?.length ?? null,
+						tituloContador: "por realizar",
+					},
+					{ texto: "Realizados por mí", href: "?vista=realizados", icono: IconClipboardCheck, activa: realizados },
+				]}
+			/>
+		</header>
+
+		{
+			fallo ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{fallo.mensaje}
+				</div>
+			) : estudios.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					{realizados ? "Todavía no has registrado estudios." : "No hay estudios por realizar."}
+				</p>
+			) : (
+				<ul class="divide-y rounded-lg border">
+					{estudios.map((e) => (
+						<li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+							<div class="min-w-0 flex-1">
+								<p class="flex flex-wrap items-center gap-2 font-medium">
+									{e.estudio}
+									{realizados && (
+										<span class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+											{e.estado}
+										</span>
+									)}
+								</p>
+								<p class="text-sm">
+									{e.persona} <span class="font-mono text-xs text-muted-foreground">{e.curp}</span>
+								</p>
+								<p class="mt-1 text-xs text-muted-foreground">
+									Cobrado el {fecha(e.fSolicitud)}
+									{e.fRealizacion && ` · realizado el ${fecha(e.fRealizacion)}`}
+									{e.fDisponible && e.fLimite && ` · se recoge del ${fecha(e.fDisponible)} al ${fecha(e.fLimite)}`}
+									{e.fEntrega && ` · entregado el ${fecha(e.fEntrega)}`}
+								</p>
+							</div>
+							{!realizados && (
+								<RealizarEstudio client:load idEstudio={e.idEstudio} estudio={e.estudio} persona={e.persona} />
+							)}
+						</li>
+					))}
+				</ul>
+			)
+		}
+	</section>
+</LayoutDoctor>

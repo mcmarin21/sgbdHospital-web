@@ -35,6 +35,7 @@ export interface Estudio {
 	/** "Por realizar", "Listo para recoger", "Entregado" o "Destruido". */
 	estado: string;
 	fSolicitud: string;
+	cedulaProfesional: string | null;
 	doctor: string | null;
 	fRealizacion: string | null;
 	fDisponible: string | null;

@@ -79,6 +79,24 @@ export const atencion = {
 		},
 	}),
 
+	/** Doctor: el estudio se realizó; los resultados se recogen a partir de fDisponible. */
+	registrarRealizacion: defineAction({
+		input: z.object({
+			idEstudio: z.number().int().positive(),
+			fDisponible: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige una fecha"),
+		}),
+		handler: async ({ idEstudio, fDisponible }, ctx): Promise<AtencionResponse> => {
+			const token = ctx.cookies.get(AUTH_COOKIE)?.value;
+			if (!token) return SESION_VENCIDA;
+			const res = await apiRequest(`/v1/estudio/${idEstudio}/realizacion`, {
+				method: "POST",
+				token,
+				body: { fDisponible },
+			});
+			return { error: !res.ok, mensaje: res.mensaje };
+		},
+	}),
+
 	/** Doctor: emite la receta; la cita pasa a "Atendida". La cédula sale del token, no del cliente. */
 	emitirReceta: defineAction({
 		input: consulta.extend({ idCita }),
