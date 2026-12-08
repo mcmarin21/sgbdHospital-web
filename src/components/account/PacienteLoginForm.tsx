@@ -35,10 +35,16 @@ export default function PacienteLoginForm() {
     useEffect(() => {
         if (shownRegisteredToast.current) return;
         const params = new URLSearchParams(window.location.search);
-        if (params.get("registered") === "1") {
+        // Avisos de una sola vez que llegan por la URL: ?registered=1 (registro) o ?baja=1 (baja de cuenta).
+        const avisos: Record<string, string> = {
+            registered: "Tu cuenta se creó correctamente.",
+            baja: "Tu cuenta se dio de baja. Gracias por atenderte con nosotros.",
+        };
+        const aviso = Object.keys(avisos).find((k) => params.get(k) === "1");
+        if (aviso) {
             shownRegisteredToast.current = true;
-            toast.success("Tu cuenta se creó correctamente.");
-            params.delete("registered");
+            toast.success(avisos[aviso]);
+            params.delete(aviso);
             const nextSearch = params.toString();
             const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
             window.history.replaceState({}, "", nextUrl);
