@@ -55,9 +55,14 @@ export const perfil = {
 		input: z.object({
 			tipo: tipoPadecimiento,
 			nombre: z.string().trim().min(1).max(30),
+			/** Tipo del catálogo; el server solo lo usa si el nombre es nuevo (si no, conserva el suyo). */
+			tipoCatalogo: z.string().trim().max(30).optional(),
 		}),
-		handler: ({ tipo, nombre }, ctx) =>
-			sobrePaciente<Padecimiento[]>(ctx, `/${tipo}`, { method: "POST", body: { nombre } }),
+		handler: ({ tipo, nombre, tipoCatalogo }, ctx) =>
+			sobrePaciente<Padecimiento[]>(ctx, `/${tipo}`, {
+				method: "POST",
+				body: { nombre, ...(tipoCatalogo ? { tipo: tipoCatalogo } : {}) },
+			}),
 	}),
 	quitarPadecimiento: defineAction({
 		input: z.object({ tipo: tipoPadecimiento, id: z.number().int().positive() }),
