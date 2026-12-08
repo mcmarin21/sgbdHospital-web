@@ -55,3 +55,22 @@ export interface Vacaciones {
 	fFin: string;
 	estado: string;
 }
+
+/** BitacoraHistorialCitaResponse: movimiento del historial de citas de un paciente. */
+export interface MovimientoCita {
+	idBitacora: number;
+	idCita: number;
+	fechaMovimiento: string;
+	fechaCita: string;
+	horaCita: string;
+	curp: string;
+	nombrePaciente: string;
+	idReceta: number | null;
+	cedulaProfesional: string;
+	nombreDoctor: string;
+	estatus: string;
+	especialidad: string;
+	piso: number | null;
+	consultorio: number | null;
+	realizadoPor: string | null;
+}
