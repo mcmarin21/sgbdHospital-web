@@ -1,0 +1,63 @@
+---
+import {
+    IconMapPin,
+    IconPhone,
+    IconMail,
+    IconClock,
+} from "@tabler/icons-react";
+
+// TODO: reemplaza estos datos de ejemplo con la información real del hospital
+const contacto = [
+    {
+        icono: IconMapPin,
+        etiqueta: "Dirección",
+        valor: "Calle Ejemplo 123, Col. Centro",
+    },
+    { icono: IconPhone, etiqueta: "Teléfono", valor: "(000) 000 0000" },
+    {
+        icono: IconMail,
+        etiqueta: "Correo",
+        valor: "contacto@hospital-ejemplo.com",
+    },
+    {
+        icono: IconClock,
+        etiqueta: "Horario de consulta",
+        valor: "Lunes a viernes, 7:00 – 22:00",
+    },
+];
+---
+
+<footer id="contacto" class="scroll-mt-20">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <div class="grid gap-10 lg:grid-cols-[1fr_2fr]">
+            <div>
+                <p class="text-xs text-muted-foreground">Hospital General</p>
+                <p class="text-lg font-semibold">
+                    Dr. Carlos Fernando Delgado Reyes
+                </p>
+                <p class="mt-3 text-sm text-muted-foreground">
+                    Consultas de especialidad con atención profesional y humana.
+                </p>
+            </div>
+            <ul class="grid gap-6 sm:grid-cols-2">
+                {contacto.map(({ icono: Icono, etiqueta, valor }) => (
+                    <li class="flex items-start gap-3">
+                        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                            <Icono className="size-4" />
+                        </span>
+                        <div>
+                            <p class="text-sm font-medium">{etiqueta}</p>
+                            <p class="text-sm text-muted-foreground">{valor}</p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    </div>
+    <div class="border-t">
+        <p class="mx-auto max-w-6xl px-4 py-6 text-center text-xs text-muted-foreground sm:px-6">
+            © {new Date().getFullYear()} Hospital General Dr. Carlos Fernando
+            Delgado Reyes. Todos los derechos reservados.
+        </p>
+    </div>
+</footer>

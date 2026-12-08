@@ -1,0 +1,224 @@
+---
+import CommonHead from "@/layouts/core/CommonHead.astro";
+import Header from "@/models/paciente/header.astro";
+import Footer from "@/models/core/Footer.astro";
+import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
+import AccionesCita from "@/components/citas/AccionesCita";
+import { buttonVariants } from "@/components/core/ui/button";
+import {
+	IconAlertTriangle,
+	IconArrowLeft,
+	IconBuilding,
+	IconCalendarEvent,
+	IconClock,
+	IconId,
+	IconReceipt,
+} from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import {
+	formatoMoneda,
+	porcentajeReembolso,
+	puedeCancelar,
+	puedePagar,
+	type CitaPaciente,
+} from "@/lib/citas";
+
+const { id } = Astro.params;
+if (!id || !/^\d+$/.test(id)) {
+	return Astro.rewrite("/404");
+}
+
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const res = await apiRequest<CitaPaciente>(`/v1/cita/${id}`, { token });
+
+if (res.status === 401 || res.status === 403) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect("/account/login");
+}
+// El server responde 422 a RecursoNoEncontradoException (cita inexistente o de otro paciente).
+if (res.status === 404 || res.status === 422) {
+	return Astro.rewrite("/404");
+}
+
+const cita = res.ok ? res.data : undefined;
+
+const fechaLarga = (iso: string) =>
+	format(new Date(iso), "EEEE d 'de' MMMM 'de' yyyy", { locale: es });
+const hora = (iso: string) => format(new Date(iso), "HH:mm");
+const fechaHora = (iso: string | null) =>
+	iso ? format(new Date(iso), "d MMM yyyy, HH:mm", { locale: es }) : "—";
+
+let avisoReembolso = "";
+if (cita) {
+	const porcentaje = porcentajeReembolso(cita);
+	avisoReembolso =
+		cita.estado !== "Pagada"
+			? "La cita no está pagada, así que no hay reembolso."
+			: porcentaje === 0
+				? "Faltan menos de 24 horas para la cita, así que no recibirás reembolso."
+				: `Recibirás un reembolso del ${porcentaje} % (${formatoMoneda(
+						((cita.importe ?? 0) * porcentaje) / 100,
+					)}).`;
+}
+---
+
+<CommonHead title={cita ? `Cita #${cita.idCita} | Hospital` : "Cita | Hospital"}>
+	<div class="flex min-h-dvh flex-col">
+		<Header />
+
+		<main class="flex-1">
+			<div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
+				<a
+					href="/paciente"
+					class={buttonVariants({ variant: "ghost", className: "self-start" })}
+				>
+					<IconArrowLeft />
+					Volver al inicio
+				</a>
+
+				{
+					!cita ? (
+						<section class="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center shadow-sm">
+							<IconAlertTriangle className="size-8 text-destructive" />
+							<div>
+								<h1 class="text-lg font-semibold">
+									No pudimos cargar tu cita
+								</h1>
+								<p class="mt-1 text-sm text-muted-foreground">
+									{res.mensaje}
+								</p>
+							</div>
+							<a
+								href={Astro.url.pathname}
+								class={buttonVariants({ variant: "outline" })}
+							>
+								Intentar de nuevo
+							</a>
+						</section>
+					) : (
+						<>
+							{/* Datos de la cita */}
+							<section class="flex flex-col gap-6 rounded-xl border bg-card p-6 shadow-sm">
+								<header class="flex items-start justify-between gap-4">
+									<div class="min-w-0">
+										<p class="text-sm text-muted-foreground">
+											Cita #{cita.idCita}
+										</p>
+										<h1 class="mt-1 truncate text-xl font-semibold">
+											{cita.nombreDoctor}
+										</h1>
+										<span class="mt-2 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+											{cita.especialidad}
+										</span>
+									</div>
+									<EstadoCitaBadge estado={cita.estado} />
+								</header>
+
+								<dl class="grid gap-4 text-sm sm:grid-cols-2">
+									<div class="flex items-start gap-3">
+										<IconCalendarEvent className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+										<div>
+											<dt class="text-muted-foreground">Fecha</dt>
+											<dd class="font-medium first-letter:uppercase">
+												{fechaLarga(cita.fecha)}
+											</dd>
+										</div>
+									</div>
+									<div class="flex items-start gap-3">
+										<IconClock className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+										<div>
+											<dt class="text-muted-foreground">Hora</dt>
+											<dd class="font-medium">{hora(cita.fecha)}</dd>
+										</div>
+									</div>
+									<div class="flex items-start gap-3">
+										<IconBuilding className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+										<div>
+											<dt class="text-muted-foreground">Ubicación</dt>
+											<dd class="font-medium">
+												{cita.piso !== null
+													? `Piso ${cita.piso}, Consultorio ${cita.consultorio}`
+													: "Por asignar"}
+											</dd>
+										</div>
+									</div>
+									<div class="flex items-start gap-3">
+										<IconId className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+										<div>
+											<dt class="text-muted-foreground">
+												Cédula profesional
+											</dt>
+											<dd class="font-medium">
+												{cita.cedulaProfesional}
+											</dd>
+										</div>
+									</div>
+								</dl>
+
+								<p class="text-xs text-muted-foreground">
+									Agendada el {fechaHora(cita.fAgendada)}
+								</p>
+							</section>
+
+							{/* Pago */}
+							{cita.idLineaPago !== null && (
+								<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+									<header class="flex items-center gap-2">
+										<IconReceipt className="size-5 text-muted-foreground" />
+										<h2 class="text-lg font-semibold">Pago</h2>
+									</header>
+									<dl class="grid gap-4 text-sm sm:grid-cols-2">
+										<div>
+											<dt class="text-muted-foreground">Importe</dt>
+											<dd class="text-lg font-semibold">
+												{formatoMoneda(cita.importe)}
+											</dd>
+										</div>
+										<div>
+											<dt class="text-muted-foreground">Estado del pago</dt>
+											<dd class="font-medium">{cita.estadoPago ?? "—"}</dd>
+										</div>
+										{cita.fPago ? (
+											<div>
+												<dt class="text-muted-foreground">Pagada el</dt>
+												<dd class="font-medium">{fechaHora(cita.fPago)}</dd>
+											</div>
+										) : (
+											<div>
+												<dt class="text-muted-foreground">Fecha límite de pago</dt>
+												<dd class="font-medium">
+													{fechaHora(cita.fVencimiento)}
+												</dd>
+											</div>
+										)}
+										{cita.montoReembolsado !== null && (
+											<div>
+												<dt class="text-muted-foreground">Reembolso</dt>
+												<dd class="font-medium">
+													{formatoMoneda(cita.montoReembolsado)}
+												</dd>
+											</div>
+										)}
+									</dl>
+								</section>
+							)}
+
+							<AccionesCita
+								client:load
+								idCita={cita.idCita}
+								puedePagar={puedePagar(cita)}
+								puedeCancelar={puedeCancelar(cita)}
+								importe={formatoMoneda(cita.importe)}
+								avisoReembolso={avisoReembolso}
+							/>
+						</>
+					)
+				}
+			</div>
+		</main>
+
+		<Footer />
+	</div>
+</CommonHead>

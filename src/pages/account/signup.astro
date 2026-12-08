@@ -1,0 +1,10 @@
+---
+import CommonHead from "@/layouts/core/CommonHead.astro";
+import PacienteSignUpForm from "@/components/account/PacienteSignUpForm";
+---
+
+<CommonHead title={"Registro"}>
+    <main class="h-dvh content-center">
+        <PacienteSignUpForm client:load />
+    </main>
+</CommonHead>
