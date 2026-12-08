@@ -1,0 +1,122 @@
+---
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import EncabezadoConsulta from "@/components/empleado/admin/EncabezadoConsulta.astro";
+import { buttonVariants } from "@/components/core/ui/button";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { Estudio } from "@/lib/recepcion";
+import { claseFiltro } from "@/lib/admin";
+
+const ESTADOS = [
+	{ valor: "P", texto: "Por realizar" },
+	{ valor: "R", texto: "Listos para recoger" },
+	{ valor: "E", texto: "Entregados" },
+	{ valor: "D", texto: "Destruidos" },
+];
+const params = Astro.url.searchParams;
+const estado = ESTADOS.find((e) => e.valor === params.get("estado"))?.valor ?? "P";
+const curp = (params.get("curp") ?? "").trim().toUpperCase();
+const curpValida = /^[A-Z0-9]{18}$/.test(curp);
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const res = await apiRequest<Estudio[]>(`/v1/estudio?estado=${estado}${curpValida ? `&curp=${curp}` : ""}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const estudios = [...(res.data ?? [])].sort((a, b) => b.fSolicitud.localeCompare(a.fSolicitud));
+const dia = (f: string) => format(new Date(f.length === 10 ? `${f}T00:00:00` : f), "d MMM yyyy", { locale: es });
+/** Lo que pasó después de pagarse, según el estado. */
+const seguimiento = (e: Estudio) =>
+	e.fDestruccion
+		? `Destruido el ${dia(e.fDestruccion)}`
+		: e.fEntrega
+			? `Entregado el ${dia(e.fEntrega)}`
+			: e.fDisponible && e.fLimite
+				? `Se recoge del ${dia(e.fDisponible)} al ${dia(e.fLimite)}`
+				: "—";
+---
+
+<LayoutAdmin pagina="Estudios · Consultas">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<EncabezadoConsulta
+			actual="estudios"
+			descripcion="Estudios cobrados en caja, quién los realizó y si se entregaron."
+			error={res.ok ? undefined : res.mensaje}
+		>
+			<form method="get" class="flex flex-wrap items-end gap-3">
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					Estado
+					<select name="estado" class={claseFiltro}>
+						{ESTADOS.map((e) => <option value={e.valor} selected={e.valor === estado}>{e.texto}</option>)}
+					</select>
+				</label>
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					CURP
+					<input
+						type="search"
+						name="curp"
+						value={curp}
+						maxlength="18"
+						placeholder="Todas"
+						class={`${claseFiltro} w-56 font-mono uppercase placeholder:font-sans placeholder:normal-case`}
+					/>
+				</label>
+				<button type="submit" class={buttonVariants()}>Consultar</button>
+			</form>
+			{curp && !curpValida && <p class="text-sm text-destructive">La CURP tiene 18 caracteres; se muestran todas.</p>}
+		</EncabezadoConsulta>
+
+		{
+			res.ok &&
+				(estudios.length === 0 ? (
+					<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+						No hay estudios con esos filtros.
+					</p>
+				) : (
+					<>
+						<p class="text-xs text-muted-foreground">
+							{estudios.length} {estudios.length === 1 ? "estudio" : "estudios"}
+						</p>
+						<div class="overflow-x-auto rounded-lg border">
+							<table class="w-full text-sm">
+								<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+									<tr>
+										<th class="p-3 font-medium">Estudio</th>
+										<th class="p-3 font-medium">Persona</th>
+										<th class="p-3 font-medium">Realizó</th>
+										<th class="p-3 font-medium">Seguimiento</th>
+									</tr>
+								</thead>
+								<tbody class="divide-y">
+									{estudios.map((e) => (
+										<tr>
+											<td class="p-3">
+												<span class="font-medium">{e.estudio}</span>
+												<span class="block text-xs text-muted-foreground">
+													Pagado el {dia(e.fSolicitud)}
+													{e.folio != null && ` · tique ${e.folio}`}
+												</span>
+											</td>
+											<td class="p-3">
+												{e.persona}
+												<span class="block font-mono text-xs text-muted-foreground">{e.curp}</span>
+											</td>
+											<td class="p-3">
+												{e.doctor ?? "—"}
+												{e.fRealizacion && (
+													<span class="block text-xs text-muted-foreground">{dia(e.fRealizacion)}</span>
+												)}
+											</td>
+											<td class="p-3 text-xs">{seguimiento(e)}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</>
+				))
+		}
+	</section>
+</LayoutAdmin>

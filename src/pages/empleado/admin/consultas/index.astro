@@ -1,0 +1,132 @@
+---
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import EncabezadoConsulta from "@/components/empleado/admin/EncabezadoConsulta.astro";
+import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
+import { buttonVariants } from "@/components/core/ui/button";
+import { IconArrowRight } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { pesos } from "@/lib/caja";
+import { claseFiltro, ESTATUS_CITA, rangoFechas, type MovimientoEstatus } from "@/lib/admin";
+
+const params = Astro.url.searchParams;
+const { desde, hasta } = rangoFechas(params);
+const estatus = (ESTATUS_CITA as readonly string[]).includes(params.get("estatus") ?? "") ? params.get("estatus")! : "";
+const idCita = /^\d{1,9}$/.test(params.get("cita") ?? "") ? params.get("cita")! : "";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+// Con número de cita se ve toda su historia, sin importar las fechas.
+const filtro = new URLSearchParams(idCita ? { idCita } : { desde, hasta, ...(estatus && { estatus }) });
+const res = await apiRequest<MovimientoEstatus[]>(`/v1/bitacora/estatus-cita?${filtro}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const movimientos = [...(res.data ?? [])].sort((a, b) => b.fechaMovimiento.localeCompare(a.fechaMovimiento));
+const devuelto = movimientos.reduce((s, m) => s + (m.montoDevuelto ?? 0), 0);
+const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
+---
+
+<LayoutAdmin pagina="Bitácora de citas · Consultas">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<EncabezadoConsulta
+			actual="bitacora"
+			descripcion="Cada cambio de estatus de las citas: quién lo hizo y cuánto se devolvió."
+			error={res.ok ? undefined : res.mensaje}
+		>
+			<form method="get" class="flex flex-wrap items-end gap-3">
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					Desde
+					<input type="date" name="desde" value={desde} class={claseFiltro} />
+				</label>
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					Hasta
+					<input type="date" name="hasta" value={hasta} class={claseFiltro} />
+				</label>
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					Estatus
+					<select name="estatus" class={claseFiltro}>
+						<option value="">Todos</option>
+						{ESTATUS_CITA.map((e) => <option value={e} selected={e === estatus}>{e}</option>)}
+					</select>
+				</label>
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					No. de cita
+					<input type="number" name="cita" value={idCita} min="1" placeholder="Todas" class={`${claseFiltro} w-28`} />
+				</label>
+				<button type="submit" class={buttonVariants()}>Consultar</button>
+			</form>
+			{idCita && <p class="text-xs text-muted-foreground">Historia completa de la cita {idCita} (no se aplican las fechas ni el estatus).</p>}
+		</EncabezadoConsulta>
+
+		{
+			res.ok &&
+				(movimientos.length === 0 ? (
+					<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+						No hay movimientos con esos filtros.
+					</p>
+				) : (
+					<>
+						<p class="text-xs text-muted-foreground">
+							{movimientos.length} {movimientos.length === 1 ? "movimiento" : "movimientos"}
+							{devuelto > 0 && ` · ${pesos(devuelto)} devueltos`}
+						</p>
+						<div class="overflow-x-auto rounded-lg border">
+							<table class="w-full text-sm">
+								<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+									<tr>
+										<th class="p-3 font-medium">Movimiento</th>
+										<th class="p-3 font-medium">Cita</th>
+										<th class="p-3 font-medium">Cambio</th>
+										<th class="p-3 font-medium">Dinero</th>
+									</tr>
+								</thead>
+								<tbody class="divide-y">
+									{movimientos.map((m) => (
+										<tr class="align-top">
+											<td class="p-3 text-xs whitespace-nowrap">
+												{momento(m.fechaMovimiento)}
+												<span class="block text-muted-foreground">{m.realizadoPor ?? "—"}</span>
+											</td>
+											<td class="p-3">
+												<a href={`?cita=${m.idCita}`} class="font-medium hover:underline">
+													Cita {m.idCita}
+												</a>
+												<span class="block text-xs text-muted-foreground">
+													{momento(m.fechaCita)} · {m.especialidad}
+												</span>
+											</td>
+											<td class="p-3">
+												<div class="flex flex-wrap items-center gap-1.5">
+													{m.estatusAnterior ? (
+														<>
+															<EstadoCitaBadge estado={m.estatusAnterior} />
+															<IconArrowRight className="size-3.5 text-muted-foreground" />
+														</>
+													) : (
+														<span class="text-xs text-muted-foreground">Agendada</span>
+													)}
+													<EstadoCitaBadge estado={m.estatus} />
+												</div>
+											</td>
+											<td class="max-w-72 p-3 text-xs">
+												<span class="tabular-nums">Costo {pesos(m.costo)}</span>
+												{m.montoDevuelto != null && (
+													<span class="block font-medium tabular-nums">Devuelto {pesos(m.montoDevuelto)}</span>
+												)}
+												{m.politicaCancelacion && (
+													<span class="block text-muted-foreground">{m.politicaCancelacion}</span>
+												)}
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</>
+				))
+		}
+	</section>
+</LayoutAdmin>

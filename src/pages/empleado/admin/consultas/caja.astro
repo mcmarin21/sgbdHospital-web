@@ -1,0 +1,129 @@
+---
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import EncabezadoConsulta from "@/components/empleado/admin/EncabezadoConsulta.astro";
+import { buttonVariants } from "@/components/core/ui/button";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { pesos, type TiqueResumen } from "@/lib/caja";
+import { claseFiltro, rangoFechas } from "@/lib/admin";
+
+const { desde, hasta } = rangoFechas(Astro.url.searchParams);
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const res = await apiRequest<TiqueResumen[]>(`/v1/caja/tique?desde=${desde}&hasta=${hasta}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const tiques = [...(res.data ?? [])].sort((a, b) => b.fecha.localeCompare(a.fecha));
+const total = tiques.reduce((s, t) => s + t.total, 0);
+// Ventas por recepcionista, de mayor a menor.
+const porPersona = [
+	...tiques
+		.reduce((m, t) => {
+			const v = m.get(t.recepcionista) ?? { tiques: 0, total: 0 };
+			m.set(t.recepcionista, { tiques: v.tiques + 1, total: v.total + t.total });
+			return m;
+		}, new Map<string, { tiques: number; total: number }>())
+		.entries(),
+].sort((a, b) => b[1].total - a[1].total);
+const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
+---
+
+<LayoutAdmin pagina="Caja · Consultas">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<EncabezadoConsulta
+			actual="caja"
+			descripcion="Tiques cobrados en caja por fecha, con el total por recepcionista."
+			error={res.ok ? undefined : res.mensaje}
+		>
+			<form method="get" class="flex flex-wrap items-end gap-3">
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					Desde
+					<input type="date" name="desde" value={desde} class={claseFiltro} />
+				</label>
+				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
+					Hasta
+					<input type="date" name="hasta" value={hasta} class={claseFiltro} />
+				</label>
+				<button type="submit" class={buttonVariants()}>Consultar</button>
+			</form>
+		</EncabezadoConsulta>
+
+		{
+			res.ok &&
+				(tiques.length === 0 ? (
+					<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+						No hay tiques en esas fechas.
+					</p>
+				) : (
+					<>
+						<dl class="grid gap-3 sm:grid-cols-3">
+							<div class="rounded-lg border p-3">
+								<dt class="text-xs text-muted-foreground">Total cobrado</dt>
+								<dd class="text-xl font-semibold tabular-nums">{pesos(total)}</dd>
+							</div>
+							<div class="rounded-lg border p-3">
+								<dt class="text-xs text-muted-foreground">Tiques</dt>
+								<dd class="text-xl font-semibold tabular-nums">{tiques.length}</dd>
+							</div>
+							<div class="rounded-lg border p-3">
+								<dt class="text-xs text-muted-foreground">Promedio por tique</dt>
+								<dd class="text-xl font-semibold tabular-nums">{pesos(total / tiques.length)}</dd>
+							</div>
+						</dl>
+						<div class="grid gap-4 lg:grid-cols-[1fr_2fr]">
+							<div class="flex flex-col gap-2">
+								<h2 class="text-sm font-semibold">Por recepcionista</h2>
+								<ul class="divide-y rounded-lg border text-sm">
+									{porPersona.map(([nombre, v]) => (
+										<li class="flex items-center justify-between gap-3 p-2.5">
+											<span class="min-w-0 truncate">{nombre}</span>
+											<span class="text-right tabular-nums">
+												{pesos(v.total)}
+												<span class="block text-xs text-muted-foreground">
+													{v.tiques} {v.tiques === 1 ? "tique" : "tiques"}
+												</span>
+											</span>
+										</li>
+									))}
+								</ul>
+							</div>
+							<div class="flex flex-col gap-2">
+								<h2 class="text-sm font-semibold">Tiques</h2>
+								<div class="overflow-x-auto rounded-lg border">
+									<table class="w-full text-sm">
+										<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+											<tr>
+												<th class="p-2.5 font-medium">Folio</th>
+												<th class="p-2.5 font-medium">Fecha</th>
+												<th class="p-2.5 font-medium">Recepcionista</th>
+												<th class="p-2.5 text-right font-medium">Total</th>
+											</tr>
+										</thead>
+										<tbody class="divide-y">
+											{tiques.map((t) => (
+												<tr>
+													<td class="p-2.5 tabular-nums">{t.folio}</td>
+													<td class="p-2.5 whitespace-nowrap">{momento(t.fecha)}</td>
+													<td class="p-2.5">
+														{t.recepcionista}
+														<span class="block text-xs text-muted-foreground">
+															{t.ventanilla != null && `Ventanilla ${t.ventanilla} · `}
+															{t.conceptos} {t.conceptos === 1 ? "concepto" : "conceptos"}
+														</span>
+													</td>
+													<td class="p-2.5 text-right font-medium tabular-nums">{pesos(t.total)}</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							</div>
+						</div>
+					</>
+				))
+		}
+	</section>
+</LayoutAdmin>

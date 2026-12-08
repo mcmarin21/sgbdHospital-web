@@ -1,0 +1,22 @@
+---
+import Pestanas from "@/components/empleado/recepcion/Pestanas.astro";
+import { IconCash, IconHistory, IconListDetails, IconMicroscope, IconPackage } from "@tabler/icons-react";
+
+interface Props {
+	actual: "bitacora" | "historial" | "caja" | "estudios" | "inventario";
+}
+
+const { actual } = Astro.props;
+const BASE = "/empleado/admin/consultas";
+const lista = [
+	{ id: "bitacora", texto: "Bitácora de citas", href: BASE, icono: IconListDetails },
+	{ id: "historial", texto: "Historial de citas", href: `${BASE}/historial`, icono: IconHistory },
+	{ id: "caja", texto: "Caja", href: `${BASE}/caja`, icono: IconCash },
+	{ id: "estudios", texto: "Estudios", href: `${BASE}/estudios`, icono: IconMicroscope },
+	{ id: "inventario", texto: "Inventario", href: `${BASE}/inventario`, icono: IconPackage },
+];
+---
+
+<div class="-mx-1 overflow-x-auto px-1">
+	<Pestanas etiqueta="Consultas" pestanas={lista.map((p) => ({ ...p, activa: p.id === actual }))} />
+</div>

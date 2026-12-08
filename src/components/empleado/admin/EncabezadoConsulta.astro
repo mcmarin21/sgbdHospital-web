@@ -1,0 +1,31 @@
+---
+import PestanasConsultas from "@/components/empleado/admin/PestanasConsultas.astro";
+import { IconAlertTriangle } from "@tabler/icons-react";
+
+interface Props {
+	actual: "bitacora" | "historial" | "caja" | "estudios" | "inventario";
+	descripcion: string;
+	/** Mensaje de error de la consulta, si falló. */
+	error?: string;
+}
+
+const { actual, descripcion, error } = Astro.props;
+---
+
+<header class="flex flex-col gap-4">
+	<div>
+		<h1 class="text-2xl font-bold tracking-tight">Consultas</h1>
+		<p class="mt-1 text-sm text-muted-foreground">{descripcion}</p>
+	</div>
+	<PestanasConsultas actual={actual} />
+</header>
+<!-- Filtros de la consulta -->
+<slot />
+{
+	error && (
+		<div class="flex items-center gap-2 text-sm text-destructive">
+			<IconAlertTriangle className="size-4" />
+			{error}
+		</div>
+	)
+}
