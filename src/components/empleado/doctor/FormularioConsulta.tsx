@@ -43,8 +43,10 @@ export default function FormularioConsulta({ idCita, peso, estatura }: Props) {
 			return;
 		}
 		toast.success("Receta emitida; la cita quedó como atendida.");
-		// Al recargar, la página ya encuentra la receta y la muestra.
-		window.location.reload();
+		// Al recargar, la página ya encuentra la receta, la muestra y la manda a imprimir.
+		const url = new URL(window.location.href);
+		url.searchParams.set("imprimir", "1");
+		window.location.replace(url);
 	}
 
 	return (
