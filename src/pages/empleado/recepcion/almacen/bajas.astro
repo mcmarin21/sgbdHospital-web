@@ -1,8 +1,8 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
 import PestanasAlmacen from "@/components/empleado/recepcion/almacen/PestanasAlmacen.astro";
 import BajaLote from "@/components/empleado/recepcion/almacen/BajaLote";
-import { buttonVariants } from "@/components/core/ui/button";
 import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react";
 import { format, subMonths } from "date-fns";
 import { es } from "date-fns/locale";
@@ -32,8 +32,6 @@ const caducados = caducadosRes.data ?? [];
 const bajas = [...(bajasRes.data ?? [])].sort((a, b) => b.fBaja.localeCompare(a.fBaja));
 const fecha = (f: string) => format(new Date(f.length === 10 ? `${f}T00:00:00` : f), "d MMM yyyy", { locale: es });
 const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
-const claseFecha =
-	"h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 ---
 
 <LayoutRecepcion pagina="Bajas">
@@ -88,17 +86,14 @@ const claseFecha =
 
 		<div class="flex flex-col gap-3">
 			<h2 class="text-lg font-semibold">Historial de bajas</h2>
-			<form method="get" class="flex flex-wrap items-end gap-3">
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Desde
-					<input type="date" name="desde" value={desde} max={hoy} class={claseFecha} />
-				</label>
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Hasta
-					<input type="date" name="hasta" value={hasta} max={hoy} class={claseFecha} />
-				</label>
-				<button type="submit" class={buttonVariants({ variant: "outline" })}>Consultar</button>
-			</form>
+			<FormularioFiltros
+				client:load
+				botonVariante="outline"
+				campos={[
+					{ tipo: "fecha", name: "desde", label: "Desde", valor: desde, antesDe: "hasta", max: hoy },
+					{ tipo: "fecha", name: "hasta", label: "Hasta", valor: hasta, despuesDe: "desde", max: hoy },
+				]}
+			/>
 			{
 				!bajasRes.ok ? (
 					<div class="flex items-center gap-2 text-sm text-destructive">

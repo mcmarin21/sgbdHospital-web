@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
 import { actions } from "astro:actions";
+import { useForm, useWatch } from "react-hook-form";
 import { IconPencil } from "@tabler/icons-react";
 import { Input } from "@/components/core/ui/input";
-import { Textarea } from "@/components/core/ui/textarea";
-import DialogoAccion, { Campo, claseSelect } from "@/components/empleado/DialogoAccion";
+import { Checkbox } from "@/components/core/ui/checkbox";
+import DialogoAccion from "@/components/empleado/DialogoAccion";
+import { SelectField } from "@/components/core/forms/SelectField";
+import { TextareaField } from "@/components/core/forms/TextAreaField";
 import type { ElementoCatalogo } from "@/lib/atencion";
 
 interface Props {
@@ -52,13 +55,11 @@ function Casillas({
 				) : (
 					visibles.map((o) => (
 						<label key={o.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-muted">
-							<input
-								type="checkbox"
+							<Checkbox
 								checked={marcadas.includes(o.id)}
-								onChange={(e) =>
-									alCambiar(e.target.checked ? [...marcadas, o.id] : marcadas.filter((id) => id !== o.id))
+								onCheckedChange={(marcada) =>
+									alCambiar(marcada ? [...marcadas, o.id] : marcadas.filter((id) => id !== o.id))
 								}
-								className="size-4 accent-primary"
 							/>
 							<span className="flex-1">{o.nombre}</span>
 							{o.tipo && <span className="text-xs text-muted-foreground">{o.tipo}</span>}
@@ -70,15 +71,27 @@ function Casillas({
 	);
 }
 
+interface Datos {
+	padecimientosPrevios: string;
+	tipoSangre: string;
+	alergias: number[];
+	enfermedadesCronicas: number[];
+}
+
 /** Corrección del historial del paciente en consulta: padecimientos, tipo de sangre, alergias y enfermedades. */
 export default function EditarHistorial(props: Props) {
-	const inicial = () => ({
-		padecimientosPrevios: props.padecimientosPrevios ?? "",
-		tipoSangre: props.tipoSangre ?? "",
-		alergias: props.alergias,
-		enfermedadesCronicas: props.enfermedadesCronicas,
+	const form = useForm<Datos>({
+		defaultValues: {
+			padecimientosPrevios: props.padecimientosPrevios ?? "",
+			tipoSangre: props.tipoSangre ?? "",
+			alergias: props.alergias,
+			enfermedadesCronicas: props.enfermedadesCronicas,
+		},
 	});
-	const [datos, setDatos] = useState(inicial);
+	const [alergias, enfermedadesCronicas] = useWatch({
+		control: form.control,
+		name: ["alergias", "enfermedadesCronicas"],
+	});
 
 	return (
 		<DialogoAccion
@@ -87,51 +100,35 @@ export default function EditarHistorial(props: Props) {
 			descripcion="Los cambios de tipo de sangre, alergias y enfermedades también se guardan en el perfil del paciente."
 			textoAccion="Guardar"
 			exito="Historial médico actualizado"
-			onAbrir={() => setDatos(inicial())}
-			enviar={() =>
-				actions.atencion.actualizarHistorial({
+			form={form}
+			enviar={() => {
+				const datos = form.getValues();
+				return actions.atencion.actualizarHistorial({
 					curp: props.curp,
 					...datos,
 					tipoSangre: datos.tipoSangre || null,
-				})
-			}
+				});
+			}}
 		>
-			<Campo etiqueta="Tipo de sangre">
-				<select
-					value={datos.tipoSangre}
-					onChange={(e) => setDatos((d) => ({ ...d, tipoSangre: e.target.value }))}
-					className={claseSelect}
-				>
-					<option value="" disabled>
-						Sin registrar
-					</option>
-					{props.tiposSangre.map((t) => (
-						<option key={t} value={t}>
-							{t}
-						</option>
-					))}
-				</select>
-			</Campo>
+			<SelectField
+				name="tipoSangre"
+				label="Tipo de sangre"
+				placeholder="Sin registrar"
+				options={props.tiposSangre.map((t) => ({ label: t, value: t }))}
+			/>
 			<Casillas
 				titulo="Alergias"
 				opciones={props.catalogoAlergias}
-				marcadas={datos.alergias}
-				alCambiar={(alergias) => setDatos((d) => ({ ...d, alergias }))}
+				marcadas={alergias}
+				alCambiar={(ids) => form.setValue("alergias", ids)}
 			/>
 			<Casillas
 				titulo="Enfermedades crónicas"
 				opciones={props.catalogoEnfermedades}
-				marcadas={datos.enfermedadesCronicas}
-				alCambiar={(enfermedadesCronicas) => setDatos((d) => ({ ...d, enfermedadesCronicas }))}
+				marcadas={enfermedadesCronicas}
+				alCambiar={(ids) => form.setValue("enfermedadesCronicas", ids)}
 			/>
-			<Campo etiqueta="Padecimientos previos">
-				<Textarea
-					value={datos.padecimientosPrevios}
-					onChange={(e) => setDatos((d) => ({ ...d, padecimientosPrevios: e.target.value }))}
-					maxLength={500}
-					rows={3}
-				/>
-			</Campo>
+			<TextareaField name="padecimientosPrevios" label="Padecimientos previos" maxLength={500} rows={3} />
 		</DialogoAccion>
 	);
 }

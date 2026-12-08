@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { actions } from "astro:actions";
 import { IconClockEdit, IconUserOff } from "@tabler/icons-react";
-import DialogoAccion, { Campo, claseSelect } from "@/components/empleado/DialogoAccion";
+import DialogoAccion from "@/components/empleado/DialogoAccion";
+import { SelectField } from "@/components/core/forms/SelectField";
 import CitasCanceladas from "@/components/empleado/CitasCanceladas";
 import { TURNOS, type AccionEmpleado, type Turno } from "@/lib/admin";
 import type { CitaCancelada } from "@/lib/doctores";
@@ -19,7 +21,7 @@ interface Props {
 /** Cambio de turno y baja de un empleado activo; muestra las citas que se cancelaron. */
 export default function AccionesEmpleado({ numeroEmpleado, nombre, perfil, turno, esYo }: Props) {
 	const otro: Turno = turno === "Matutino" ? "VESPERTINO" : "MATUTINO";
-	const [nuevo, setNuevo] = useState<Turno>(otro);
+	const formTurno = useForm<{ turno: Turno }>({ defaultValues: { turno: otro } });
 	const [resultado, setResultado] = useState<{ titulo: string; citas: CitaCancelada[] } | null>(null);
 	const doctor = perfil === "Doctor";
 	const mostrar = (titulo: string) => (r: AccionEmpleado | undefined) => {
@@ -40,19 +42,16 @@ export default function AccionesEmpleado({ numeroEmpleado, nombre, perfil, turno
 				}
 				textoAccion="Cambiar turno"
 				exito="Turno actualizado"
-				onAbrir={() => setNuevo(otro)}
-				enviar={() => actions.admin.cambiarTurno({ numeroEmpleado, turno: nuevo })}
+				form={formTurno}
+				enviar={() => actions.admin.cambiarTurno({ numeroEmpleado, turno: formTurno.getValues("turno") })}
 				despues={mostrar("Turno actualizado")}
 			>
-				<Campo etiqueta="Nuevo turno" nota={turno ? `Ahora: ${turno}` : "Sin turno asignado"}>
-					<select value={nuevo} onChange={(e) => setNuevo(e.target.value as Turno)} className={claseSelect}>
-						{TURNOS.map((t) => (
-							<option key={t.valor} value={t.valor}>
-								{t.texto}
-							</option>
-						))}
-					</select>
-				</Campo>
+				<SelectField
+					name="turno"
+					label="Nuevo turno"
+					description={turno ? `Ahora: ${turno}` : "Sin turno asignado"}
+					options={TURNOS.map((t) => ({ label: t.texto, value: t.valor }))}
+				/>
 			</DialogoAccion>
 			<DialogoAccion<AccionEmpleado>
 				boton={<><IconUserOff />Dar de baja</>}

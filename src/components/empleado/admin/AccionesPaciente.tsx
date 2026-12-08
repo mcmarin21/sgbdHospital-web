@@ -1,8 +1,11 @@
-import { useState } from "react";
 import { actions } from "astro:actions";
+import { useForm, useWatch } from "react-hook-form";
 import { IconPencil, IconUserOff } from "@tabler/icons-react";
-import { Input } from "@/components/core/ui/input";
-import DialogoAccion, { Campo, claseSelect } from "@/components/empleado/DialogoAccion";
+import DialogoAccion from "@/components/empleado/DialogoAccion";
+import { TextField } from "@/components/core/forms/TextField";
+import { SelectField } from "@/components/core/forms/SelectField";
+import { DatePickerField } from "@/components/core/forms/DatePickerField";
+import { aFecha, aIso } from "@/components/core/forms/fechas";
 import { MOTIVOS_BAJA_ADMIN } from "@/lib/admin";
 
 interface Datos {
@@ -30,12 +33,20 @@ const ETIQUETAS: Record<keyof Datos, string> = {
 	fNac: "Fecha de nacimiento",
 };
 
+type Formulario = Omit<Datos, "fNac"> & { fNac?: Date };
+
 /** Corregir los datos de identidad del paciente y darlo de baja (situación legal o fallecimiento). */
 export default function AccionesPaciente({ actual, activo, fNacMin, fNacMax }: Props) {
-	const [d, setD] = useState<Datos>(actual);
-	const [motivo, setMotivo] = useState("");
-	const cambiar = (campo: keyof Datos) => (e: { target: { value: string } }) =>
-		setD((v) => ({ ...v, [campo]: campo === "curp" ? e.target.value.toUpperCase() : e.target.value }));
+	const formDatos = useForm<Formulario>({ defaultValues: { ...actual, fNac: aFecha(actual.fNac) } });
+	const formBaja = useForm<{ motivo: string }>({ defaultValues: { motivo: "" } });
+	const valores = useWatch({ control: formDatos.control });
+	const d: Datos = {
+		nombre: valores.nombre ?? "",
+		apePat: valores.apePat ?? "",
+		apeMat: valores.apeMat ?? "",
+		curp: (valores.curp ?? "").toUpperCase(),
+		fNac: aIso(valores.fNac),
+	};
 	// Solo se mandan los datos que cambiaron.
 	const cambios = Object.fromEntries(
 		(Object.keys(ETIQUETAS) as (keyof Datos)[])
@@ -54,7 +65,7 @@ export default function AccionesPaciente({ actual, activo, fNacMin, fNacMax }: P
 				descripcion="Para errores de captura. Si cambias la CURP, sus citas, recetas y demás registros pasan a la nueva."
 				textoAccion={resumen ? "Guardar" : "Sin cambios"}
 				exito="Datos del paciente corregidos"
-				onAbrir={() => setD(actual)}
+				form={formDatos}
 				enviar={async () => {
 					if (!resumen) return { data: { error: true, mensaje: "No cambiaste ningún dato." } };
 					return actions.admin.corregirPaciente({ curpActual: actual.curp, ...cambios });
@@ -65,31 +76,29 @@ export default function AccionesPaciente({ actual, activo, fNacMin, fNacMax }: P
 					else window.location.reload();
 				}}
 			>
-				<Campo etiqueta="Nombre">
-					<Input value={d.nombre} onChange={cambiar("nombre")} maxLength={50} required />
-				</Campo>
+				<TextField name="nombre" label="Nombre" maxLength={50} required />
 				<div className="grid grid-cols-2 gap-3">
-					<Campo etiqueta="Apellido paterno">
-						<Input value={d.apePat} onChange={cambiar("apePat")} maxLength={50} required />
-					</Campo>
-					<Campo etiqueta="Apellido materno">
-						<Input value={d.apeMat} onChange={cambiar("apeMat")} maxLength={50} required />
-					</Campo>
-					<Campo etiqueta="CURP">
-						<Input
-							value={d.curp}
-							onChange={cambiar("curp")}
-							minLength={18}
-							maxLength={18}
-							pattern="[A-Za-z0-9]{18}"
-							title="18 letras y números"
-							className="font-mono uppercase"
-							required
-						/>
-					</Campo>
-					<Campo etiqueta="Fecha de nacimiento">
-						<Input type="date" value={d.fNac} onChange={cambiar("fNac")} min={fNacMin} max={fNacMax} required />
-					</Campo>
+					<TextField name="apePat" label="Apellido paterno" maxLength={50} required />
+					<TextField name="apeMat" label="Apellido materno" maxLength={50} required />
+					<TextField
+						name="curp"
+						label="CURP"
+						minLength={18}
+						maxLength={18}
+						pattern="[A-Za-z0-9]{18}"
+						title="18 letras y números"
+						inputClassName="font-mono uppercase"
+						required
+					/>
+					<DatePickerField
+						name="fNac"
+						label="Fecha de nacimiento"
+						placeholder="Elige la fecha"
+						startMonth={aFecha(fNacMin)}
+						endMonth={aFecha(fNacMax)}
+						disabledDates={[{ before: aFecha(fNacMin)! }, { after: aFecha(fNacMax)! }]}
+						required
+					/>
 				</div>
 				{resumen && <p className="text-xs text-muted-foreground">Se cambiará: {resumen}.</p>}
 			</DialogoAccion>
@@ -101,19 +110,19 @@ export default function AccionesPaciente({ actual, activo, fNacMin, fNacMax }: P
 					descripcion={`${actual.nombre} ${actual.apePat} ${actual.apeMat} ya no podrá iniciar sesión ni agendar. Sus citas pendientes se cancelan.`}
 					textoAccion="Dar de baja"
 					exito="Paciente dado de baja"
-					onAbrir={() => setMotivo("")}
-					enviar={() => actions.admin.bajaPaciente({ curp: actual.curp, idMotivoBaja: Number(motivo) })}
+					form={formBaja}
+					enviar={() =>
+						actions.admin.bajaPaciente({ curp: actual.curp, idMotivoBaja: Number(formBaja.getValues("motivo")) })
+					}
 				>
-					<Campo etiqueta="Motivo" nota="Las bajas voluntarias las hace el paciente desde su cuenta.">
-						<select value={motivo} onChange={(e) => setMotivo(e.target.value)} className={claseSelect} required>
-							<option value="">Elige…</option>
-							{MOTIVOS_BAJA_ADMIN.map((m) => (
-								<option key={m.id} value={m.id}>
-									{m.texto}
-								</option>
-							))}
-						</select>
-					</Campo>
+					<SelectField
+						name="motivo"
+						label="Motivo"
+						description="Las bajas voluntarias las hace el paciente desde su cuenta."
+						placeholder="Elige…"
+						options={MOTIVOS_BAJA_ADMIN.map((m) => ({ label: m.texto, value: String(m.id) }))}
+						required
+					/>
 				</DialogoAccion>
 			)}
 		</div>

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { actions } from "astro:actions";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { IconLoader2, IconPencil, IconPlus, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/core/ui/button";
-import { Input } from "@/components/core/ui/input";
+import { SelectField } from "@/components/core/forms/SelectField";
+import { TextField } from "@/components/core/forms/TextField";
 import type { Padecimiento, TipoPadecimiento } from "@/lib/perfil";
 
 interface Props {
@@ -16,9 +18,6 @@ interface Props {
 	tiposAlergia: string[];
 	tiposEnfermedad: string[];
 }
-
-const SELECT =
-	"h-8 rounded-lg border bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export default function SeccionDatosMedicos(props: Props) {
 	return (
@@ -58,10 +57,11 @@ function errorDe(res: { data?: { error: boolean; mensaje: string }; error?: { me
 function TipoSangre({ actual, opciones }: { actual: string | null; opciones: string[] }) {
 	const [valor, setValor] = useState(actual);
 	const [editando, setEditando] = useState(false);
-	const [elegido, setElegido] = useState(actual ?? "");
+	const form = useForm<{ tipoSangre: string }>({ defaultValues: { tipoSangre: actual ?? "" } });
 	const [guardando, setGuardando] = useState(false);
 
 	async function guardar() {
+		const elegido = form.getValues("tipoSangre");
 		if (!elegido || elegido === valor) return setEditando(false);
 		setGuardando(true);
 		const res = await actions.perfil.actualizar({ tipoSangre: elegido });
@@ -78,22 +78,17 @@ function TipoSangre({ actual, opciones }: { actual: string | null; opciones: str
 			<span className="text-muted-foreground">Tipo de sangre</span>
 			{editando ? (
 				<>
-					<select
-						aria-label="Tipo de sangre"
-						className={SELECT}
-						value={elegido}
-						disabled={guardando}
-						onChange={(e) => setElegido(e.target.value)}
-					>
-						<option value="" disabled>
-							Elige uno
-						</option>
-						{opciones.map((o) => (
-							<option key={o} value={o}>
-								{o}
-							</option>
-						))}
-					</select>
+					<FormProvider {...form}>
+						<SelectField
+							name="tipoSangre"
+							label="Tipo de sangre"
+							hideLabel
+							className="w-auto"
+							placeholder="Elige uno"
+							disabled={guardando}
+							options={opciones.map((o) => ({ label: o, value: o }))}
+						/>
+					</FormProvider>
 					<Button type="button" size="sm" disabled={guardando} onClick={guardar}>
 						{guardando && <IconLoader2 className="animate-spin" />}
 						Guardar
@@ -104,7 +99,7 @@ function TipoSangre({ actual, opciones }: { actual: string | null; opciones: str
 						variant="ghost"
 						disabled={guardando}
 						onClick={() => {
-							setElegido(valor ?? "");
+							form.reset({ tipoSangre: valor ?? "" });
 							setEditando(false);
 						}}
 					>
@@ -140,13 +135,14 @@ const TIPO_POR_DEFECTO = "Otra";
 /** Alergias o enfermedades crónicas: se agregan por nombre y se quitan al momento. */
 function ListaPadecimientos({ tipo, titulo, placeholder, inicial, tipos }: ListaProps) {
 	const [lista, setLista] = useState(inicial);
-	const [nombre, setNombre] = useState("");
 	const porDefecto = tipos.includes(TIPO_POR_DEFECTO) ? TIPO_POR_DEFECTO : (tipos[0] ?? "");
-	const [tipoCatalogo, setTipoCatalogo] = useState(porDefecto);
+	const form = useForm<{ nombre: string; tipoCatalogo: string }>({
+		defaultValues: { nombre: "", tipoCatalogo: porDefecto },
+	});
+	const nombre = useWatch({ control: form.control, name: "nombre" });
 	const [ocupado, setOcupado] = useState<number | "nuevo" | null>(null);
 
-	async function agregar(e: React.FormEvent) {
-		e.preventDefault();
+	async function agregar({ nombre, tipoCatalogo }: { nombre: string; tipoCatalogo: string }) {
 		const limpio = nombre.trim();
 		if (!limpio) return;
 		setOcupado("nuevo");
@@ -159,8 +155,7 @@ function ListaPadecimientos({ tipo, titulo, placeholder, inicial, tipos }: Lista
 		const error = errorDe(res);
 		if (error) return toast.error(error);
 		setLista(res.data?.data ?? lista);
-		setNombre("");
-		setTipoCatalogo(porDefecto);
+		form.reset();
 	}
 
 	async function quitar(p: Padecimiento) {
@@ -200,35 +195,32 @@ function ListaPadecimientos({ tipo, titulo, placeholder, inicial, tipos }: Lista
 					))}
 				</ul>
 			)}
-			<form onSubmit={agregar} className="flex max-w-lg flex-wrap gap-2 sm:flex-nowrap">
-				<Input
-					aria-label={`Agregar ${titulo.toLowerCase()}`}
+			<FormProvider {...form}>
+			<form onSubmit={form.handleSubmit(agregar)} className="flex max-w-lg flex-wrap gap-2 sm:flex-nowrap">
+				<TextField
+					name="nombre"
+					label={`Agregar ${titulo.toLowerCase()}`}
+					hideLabel
 					placeholder={placeholder}
-					value={nombre}
 					maxLength={30}
 					disabled={ocupado !== null}
-					onChange={(e) => setNombre(e.target.value)}
 				/>
 				{tipos.length > 0 && (
-					<select
-						aria-label={`Tipo de ${titulo.toLowerCase()}`}
-						className={SELECT}
-						value={tipoCatalogo}
+					<SelectField
+						name="tipoCatalogo"
+						label={`Tipo de ${titulo.toLowerCase()}`}
+						hideLabel
+						className="w-auto sm:w-44"
 						disabled={ocupado !== null}
-						onChange={(e) => setTipoCatalogo(e.target.value)}
-					>
-						{tipos.map((t) => (
-							<option key={t} value={t}>
-								{t}
-							</option>
-						))}
-					</select>
+						options={tipos.map((t) => ({ label: t, value: t }))}
+					/>
 				)}
 				<Button type="submit" variant="outline" disabled={!nombre.trim() || ocupado !== null}>
 					{ocupado === "nuevo" ? <IconLoader2 className="animate-spin" /> : <IconPlus />}
 					Agregar
 				</Button>
 			</form>
+			</FormProvider>
 			<p className="text-xs text-muted-foreground">
 				El tipo solo se guarda si es nueva en el catálogo del hospital; si ya existe, conserva el suyo.
 			</p>

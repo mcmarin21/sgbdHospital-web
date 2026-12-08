@@ -1,13 +1,12 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
 import EncabezadoConsulta from "@/components/empleado/admin/EncabezadoConsulta.astro";
-import { buttonVariants } from "@/components/core/ui/button";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
 import { LOGIN_EMPLEADO } from "@/lib/sesion";
 import type { Estudio } from "@/lib/recepcion";
-import { claseFiltro } from "@/lib/admin";
 
 const ESTADOS = [
 	{ valor: "P", texto: "Por realizar" },
@@ -45,26 +44,13 @@ const seguimiento = (e: Estudio) =>
 			descripcion="Estudios cobrados en caja, quién los realizó y si se entregaron."
 			error={res.ok ? undefined : res.mensaje}
 		>
-			<form method="get" class="flex flex-wrap items-end gap-3">
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Estado
-					<select name="estado" class={claseFiltro}>
-						{ESTADOS.map((e) => <option value={e.valor} selected={e.valor === estado}>{e.texto}</option>)}
-					</select>
-				</label>
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					CURP
-					<input
-						type="search"
-						name="curp"
-						value={curp}
-						maxlength="18"
-						placeholder="Todas"
-						class={`${claseFiltro} w-56 font-mono uppercase placeholder:font-sans placeholder:normal-case`}
-					/>
-				</label>
-				<button type="submit" class={buttonVariants()}>Consultar</button>
-			</form>
+			<FormularioFiltros
+				client:load
+				campos={[
+					{ tipo: "select", name: "estado", label: "Estado", valor: estado, opciones: ESTADOS.map((e) => ({ label: e.texto, value: e.valor })) },
+					{ tipo: "texto", name: "curp", label: "CURP", valor: curp, maxLength: 18, placeholder: "Todas", clave: true },
+				]}
+			/>
 			{curp && !curpValida && <p class="text-sm text-destructive">La CURP tiene 18 caracteres; se muestran todas.</p>}
 		</EncabezadoConsulta>
 

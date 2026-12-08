@@ -1,6 +1,6 @@
 ---
-import { buttonVariants } from "@/components/core/ui/button";
-import { IconAlertTriangle, IconChevronRight, IconSearch } from "@tabler/icons-react";
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
+import { IconAlertTriangle, IconChevronRight } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import type { ApiResult } from "@/lib/api";
@@ -27,22 +27,25 @@ const fecha = (f: string) => format(new Date(`${f}T00:00:00`), "d MMM yyyy", { l
 		<p class="mt-1 text-sm text-muted-foreground">{descripcion}</p>
 	</header>
 
-	<form method="get" class="flex max-w-xl gap-2" role="search">
-		<div class="relative flex-1">
-			<IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-			<input
-				type="search"
-				name="q"
-				value={q}
-				placeholder="Ej. María González o GOLM900515…"
-				aria-label="Buscar paciente"
-				autofocus
-				maxlength="60"
-				class="h-8 w-full rounded-lg border border-input bg-transparent pr-2.5 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-			/>
-		</div>
-		<button type="submit" class={buttonVariants()}>Buscar</button>
-	</form>
+	<FormularioFiltros
+		client:load
+		role="search"
+		className="max-w-xl flex-nowrap gap-2"
+		boton="Buscar"
+		campos={[
+			{
+				tipo: "texto",
+				name: "q",
+				label: "Buscar paciente",
+				ocultarEtiqueta: true,
+				valor: q,
+				icono: "buscar",
+				maxLength: 60,
+				placeholder: "Ej. María González o GOLM900515…",
+				className: "w-auto flex-1", autoFocus: true,
+			},
+		]}
+	/>
 
 	{
 		!res ? null : !res.ok ? (

@@ -23,6 +23,7 @@ export function RadioGroupField({
                                     label,
                                     description,
                                     className,
+                                    hideLabel,
                                     options,
                                     disabled,
                                     orientation = "vertical",
@@ -36,7 +37,7 @@ export function RadioGroupField({
             control={control}
             render={({ field, fieldState }) => (
                 <FieldSet data-invalid={fieldState.invalid} className={className}>
-                    <FieldLegend variant="label">{label}</FieldLegend>
+                    <FieldLegend variant="label" className={hideLabel ? "sr-only" : undefined}>{label}</FieldLegend>
                     {description && <FieldDescription>{description}</FieldDescription>}
                     <RadioGroup
                         name={field.name}

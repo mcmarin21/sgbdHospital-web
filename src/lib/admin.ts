@@ -118,6 +118,3 @@ export function rangoFechas(params: URLSearchParams, meses = 1): { desde: string
 	const desde = leer("desde") || format(subMonths(new Date(`${hasta}T00:00:00`), meses), "yyyy-MM-dd");
 	return { desde, hasta };
 }
-
-export const claseFiltro =
-	"h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";

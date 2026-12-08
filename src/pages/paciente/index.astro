@@ -4,7 +4,7 @@ import CommonHead from "@/layouts/core/CommonHead.astro";
 import { IconCalendarCheck, IconAlertTriangle } from "@tabler/icons-react";
 import Footer from "@/models/core/Footer.astro";
 import CitaPrevisualizacion from "@/components/citas/CitaPrevisualizacion.astro";
-import FiltrosCitas from "@/components/citas/FiltrosCitas";
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import { buttonVariants } from "@/components/core/ui/button";
 import Header from "@/models/paciente/header.astro";
 import { apiRequest, AUTH_COOKIE, curpDelToken } from "@/lib/api";
@@ -93,7 +93,27 @@ if (res.ok && res.data) {
 			</section>
 
 			<!-- Filtros por fecha y estatus -->
-			<FiltrosCitas client:load desde={desde} hasta={hasta} estado={estado} />
+			<FormularioFiltros
+				client:load
+				className="rounded-xl border bg-card p-4 shadow-sm"
+				boton="Filtrar"
+				botonIcono="filtro"
+				botonVariante="outline"
+				campos={[
+					{ tipo: "fecha", name: "desde", label: "Desde", valor: desde, antesDe: "hasta" },
+					{ tipo: "fecha", name: "hasta", label: "Hasta", valor: hasta, despuesDe: "desde" },
+					{
+						tipo: "select",
+						name: "estado",
+						label: "Estatus",
+						valor: estado,
+						todos: "Todos",
+						opciones: ESTATUS_CITA.map((e) => ({ label: e, value: e })),
+						className: "w-56",
+					},
+				]}
+				enlaces={filtrando ? [{ texto: "Quitar filtros", href: "/paciente", icono: "quitar" }] : []}
+			/>
 
 			{!res.ok && (
 				<p class="flex items-center gap-2 text-sm text-destructive">

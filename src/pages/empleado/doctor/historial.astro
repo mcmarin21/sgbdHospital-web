@@ -1,7 +1,7 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutDoctor from "@/components/empleado/doctor/LayoutDoctor.astro";
 import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
-import { buttonVariants } from "@/components/core/ui/button";
 import { IconAlertTriangle, IconFileText } from "@tabler/icons-react";
 import { format, subMonths } from "date-fns";
 import { es } from "date-fns/locale";
@@ -34,8 +34,6 @@ const movimientos = [...(res.data ?? [])].sort(
 const momento = (f: string) => format(new Date(f), "d MMM, HH:mm", { locale: es });
 const diaCita = (m: MovimientoCita) =>
 	format(new Date(`${m.fechaCita}T${m.horaCita}`), "EEE d MMM yyyy, HH:mm", { locale: es });
-const claseCampo =
-	"h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 ---
 
 <LayoutDoctor pagina="Historial de citas">
@@ -47,28 +45,14 @@ const claseCampo =
 			</p>
 		</header>
 
-		<form method="get" class="flex flex-wrap items-end gap-3">
-			<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-				CURP del paciente
-				<input
-					type="search"
-					name="curp"
-					value={curp}
-					maxlength="18"
-					placeholder="Todos"
-					class={`${claseCampo} w-56 font-mono uppercase placeholder:font-sans placeholder:normal-case`}
-				/>
-			</label>
-			<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-				Desde
-				<input type="date" name="desde" value={desde} class={claseCampo} />
-			</label>
-			<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-				Hasta
-				<input type="date" name="hasta" value={hasta} class={claseCampo} />
-			</label>
-			<button type="submit" class={buttonVariants()}>Consultar</button>
-		</form>
+		<FormularioFiltros
+			client:load
+			campos={[
+				{ tipo: "texto", name: "curp", label: "CURP del paciente", valor: curp, maxLength: 18, placeholder: "Todos", clave: true },
+				{ tipo: "fecha", name: "desde", label: "Desde", valor: desde, antesDe: "hasta" },
+				{ tipo: "fecha", name: "hasta", label: "Hasta", valor: hasta, despuesDe: "desde" },
+			]}
+		/>
 		{curp && !curpValida && <p class="text-sm text-destructive">La CURP tiene 18 caracteres; se muestran todos tus pacientes.</p>}
 
 		{

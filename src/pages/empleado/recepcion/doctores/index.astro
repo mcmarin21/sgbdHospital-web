@@ -1,8 +1,8 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
 import PestanasDoctores from "@/components/empleado/recepcion/PestanasDoctores.astro";
-import { buttonVariants } from "@/components/core/ui/button";
-import { IconAlertTriangle, IconSearch } from "@tabler/icons-react";
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
 import { LOGIN_EMPLEADO } from "@/lib/sesion";
 import type { Doctor, Emergencia } from "@/lib/doctores";
@@ -51,22 +51,26 @@ const hrefBajas = conParams({ q, bajas: conBajas ? "" : "1" });
 		</header>
 
 		<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-			<form method="get" class="flex max-w-xl flex-1 gap-2" role="search">
-				{conBajas && <input type="hidden" name="bajas" value="1" />}
-				<div class="relative flex-1">
-					<IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-					<input
-						type="search"
-						name="q"
-						value={q}
-						placeholder="Nombre, especialidad o cédula"
-						aria-label="Buscar doctor"
-						maxlength="60"
-						class="h-8 w-full rounded-lg border border-input bg-transparent pr-2.5 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-					/>
-				</div>
-				<button type="submit" class={buttonVariants()}>Buscar</button>
-			</form>
+			<FormularioFiltros
+				client:load
+				role="search"
+				className="max-w-xl flex-1 flex-nowrap gap-2"
+				boton="Buscar"
+				ocultos={{ ...(conBajas && { bajas: "1" }) }}
+				campos={[
+					{
+						tipo: "texto",
+						name: "q",
+						label: "Buscar doctor",
+						ocultarEtiqueta: true,
+						valor: q,
+						icono: "buscar",
+						maxLength: 60,
+						placeholder: "Nombre, especialidad o cédula",
+						className: "w-auto flex-1",
+					},
+				]}
+			/>
 
 			<a
 				href={hrefBajas}

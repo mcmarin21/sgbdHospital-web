@@ -1,7 +1,7 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
 import PestanasCaja from "@/components/empleado/recepcion/PestanasCaja.astro";
-import { buttonVariants } from "@/components/core/ui/button";
 import { IconAlertTriangle, IconChevronRight } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -27,8 +27,6 @@ if (res.status === 401) {
 const tiques = [...(res.data ?? [])].sort((a, b) => b.folio - a.folio);
 const suma = tiques.reduce((t, x) => t + x.total, 0);
 const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
-const claseFecha =
-	"h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 ---
 
 <LayoutRecepcion pagina="Tiques">
@@ -41,20 +39,14 @@ const claseFecha =
 			<PestanasCaja actual="tiques" />
 		</header>
 
-		<form method="get" class="flex flex-wrap items-end gap-3">
-			<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-				Desde
-				<input type="date" name="desde" value={desde} max={hoy} class={claseFecha} />
-			</label>
-			<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-				Hasta
-				<input type="date" name="hasta" value={hasta} max={hoy} class={claseFecha} />
-			</label>
-			<button type="submit" class={buttonVariants()}>Consultar</button>
-			{(desde !== hoy || hasta !== hoy) && (
-				<a href={Astro.url.pathname} class={buttonVariants({ variant: "ghost" })}>Hoy</a>
-			)}
-		</form>
+		<FormularioFiltros
+			client:load
+			enlaces={desde !== hoy || hasta !== hoy ? [{ texto: "Hoy", href: Astro.url.pathname }] : []}
+			campos={[
+				{ tipo: "fecha", name: "desde", label: "Desde", valor: desde, antesDe: "hasta", max: hoy },
+				{ tipo: "fecha", name: "hasta", label: "Hasta", valor: hasta, despuesDe: "desde", max: hoy },
+			]}
+		/>
 
 		{
 			!res.ok ? (

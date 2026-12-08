@@ -1,16 +1,9 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
 import Pestanas from "@/components/empleado/recepcion/Pestanas.astro";
 import EntregarEstudio from "@/components/empleado/recepcion/EntregarEstudio";
-import { buttonVariants } from "@/components/core/ui/button";
-import {
-	IconAlertTriangle,
-	IconArchive,
-	IconCircleCheck,
-	IconClockHour4,
-	IconPackage,
-	IconSearch,
-} from "@tabler/icons-react";
+import { IconAlertTriangle, IconArchive, IconCircleCheck, IconClockHour4, IconPackage } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
@@ -87,22 +80,26 @@ const conVista = (v: Vista) => {
 			/>
 		</header>
 
-		<form method="get" class="flex max-w-xl gap-2" role="search">
-			{vista !== "listos" && <input type="hidden" name="vista" value={vista} />}
-			<div class="relative flex-1">
-				<IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-				<input
-					type="search"
-					name="curp"
-					value={curpBuscada}
-					placeholder="Filtrar por CURP"
-					aria-label="Filtrar por CURP"
-					maxlength="18"
-					class="h-8 w-full rounded-lg border border-input bg-transparent pr-2.5 pl-9 font-mono text-sm uppercase outline-none placeholder:font-sans placeholder:normal-case placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-				/>
-			</div>
-			<button type="submit" class={buttonVariants()}>Filtrar</button>
-		</form>
+		<FormularioFiltros
+			client:load
+			role="search"
+			className="max-w-xl flex-nowrap gap-2"
+			boton="Filtrar"
+			ocultos={{ ...(vista !== "listos" && { vista }) }}
+			campos={[
+				{
+					tipo: "texto",
+					name: "curp",
+					label: "Filtrar por CURP",
+					ocultarEtiqueta: true,
+					valor: curpBuscada,
+					icono: "buscar",
+					maxLength: 18,
+					placeholder: "Filtrar por CURP",
+					className: "w-auto flex-1", clave: true,
+				},
+			]}
+		/>
 		{
 			curpBuscada && !curpValida && (
 				<p class="text-sm text-destructive">La CURP tiene 18 caracteres; se muestran todos los estudios.</p>

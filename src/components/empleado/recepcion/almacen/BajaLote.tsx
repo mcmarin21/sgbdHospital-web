@@ -1,8 +1,9 @@
-import { useState } from "react";
 import { actions } from "astro:actions";
+import { useForm } from "react-hook-form";
 import { IconTrash } from "@tabler/icons-react";
-import { Input } from "@/components/core/ui/input";
-import DialogoAccion, { Campo, claseSelect } from "@/components/empleado/DialogoAccion";
+import DialogoAccion from "@/components/empleado/DialogoAccion";
+import { TextField } from "@/components/core/forms/TextField";
+import { SelectField } from "@/components/core/forms/SelectField";
 
 interface Props {
 	idLote: number;
@@ -15,10 +16,13 @@ interface Props {
 	texto?: string;
 }
 
+type Motivo = "ANOMALIA" | "CADUCIDAD";
+
 /** Baja de piezas de un lote por anomalía (dañado o manipulado) o por caducidad. */
 export default function BajaLote({ idLote, lote, producto, existencias, caducado, texto = "Dar de baja" }: Props) {
-	const [cantidad, setCantidad] = useState(String(existencias));
-	const [motivo, setMotivo] = useState<"ANOMALIA" | "CADUCIDAD">(caducado ? "CADUCIDAD" : "ANOMALIA");
+	const form = useForm<{ cantidad?: number; motivo: Motivo }>({
+		defaultValues: { cantidad: existencias, motivo: caducado ? "CADUCIDAD" : "ANOMALIA" },
+	});
 	return (
 		<DialogoAccion
 			boton={<><IconTrash />{texto}</>}
@@ -28,36 +32,23 @@ export default function BajaLote({ idLote, lote, producto, existencias, caducado
 			textoAccion="Dar de baja"
 			destructiva
 			exito="Lote dado de baja"
-			onAbrir={() => {
-				setCantidad(String(existencias));
-				setMotivo(caducado ? "CADUCIDAD" : "ANOMALIA");
+			form={form}
+			enviar={() => {
+				const { cantidad, motivo } = form.getValues();
+				return actions.almacen.bajaLote({ idLote, cantidad: Number(cantidad), motivo });
 			}}
-			enviar={() => actions.almacen.bajaLote({ idLote, cantidad: Number(cantidad), motivo })}
 		>
 			<div className="grid grid-cols-2 gap-3">
-				<Campo etiqueta="Piezas">
-					<Input
-						type="number"
-						min="1"
-						max={existencias}
-						step="1"
-						value={cantidad}
-						onChange={(e) => setCantidad(e.target.value)}
-						required
-					/>
-				</Campo>
-				<Campo etiqueta="Motivo" nota={caducado ? undefined : "El lote no ha caducado"}>
-					<select
-						value={motivo}
-						onChange={(e) => setMotivo(e.target.value as typeof motivo)}
-						className={claseSelect}
-					>
-						<option value="ANOMALIA">Anomalía</option>
-						<option value="CADUCIDAD" disabled={!caducado}>
-							Caducidad
-						</option>
-					</select>
-				</Campo>
+				<TextField name="cantidad" label="Piezas" type="number" min="1" max={existencias} step="1" required />
+				<SelectField
+					name="motivo"
+					label="Motivo"
+					description={caducado ? undefined : "El lote no ha caducado"}
+					options={[
+						{ label: "Anomalía", value: "ANOMALIA" },
+						{ label: "Caducidad", value: "CADUCIDAD", disabled: !caducado },
+					]}
+				/>
 			</div>
 		</DialogoAccion>
 	);

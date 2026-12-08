@@ -1,9 +1,10 @@
-import { useState } from "react";
 import { actions } from "astro:actions";
-import { format } from "date-fns";
+import { startOfToday } from "date-fns";
+import { useForm } from "react-hook-form";
 import { IconClipboardCheck } from "@tabler/icons-react";
-import { Input } from "@/components/core/ui/input";
-import DialogoAccion, { Campo } from "@/components/empleado/DialogoAccion";
+import DialogoAccion from "@/components/empleado/DialogoAccion";
+import { DatePickerField } from "@/components/core/forms/DatePickerField";
+import { aIso } from "@/components/core/forms/fechas";
 
 interface Props {
 	idEstudio: number;
@@ -13,8 +14,8 @@ interface Props {
 
 /** Registra que el estudio se realizó y desde qué día se pueden recoger los resultados. */
 export default function RealizarEstudio({ idEstudio, estudio, persona }: Props) {
-	const hoy = format(new Date(), "yyyy-MM-dd");
-	const [fDisponible, setFDisponible] = useState(hoy);
+	const hoy = startOfToday();
+	const form = useForm<{ fDisponible?: Date }>({ defaultValues: { fDisponible: hoy } });
 	return (
 		<DialogoAccion
 			boton={<><IconClipboardCheck />Registrar realización</>}
@@ -23,12 +24,20 @@ export default function RealizarEstudio({ idEstudio, estudio, persona }: Props) 
 			descripcion={`${estudio} de ${persona}. El plazo para recoger los resultados lo calcula el sistema a partir de esta fecha.`}
 			textoAccion="Registrar"
 			exito="Estudio registrado como realizado"
-			onAbrir={() => setFDisponible(hoy)}
-			enviar={() => actions.atencion.registrarRealizacion({ idEstudio, fDisponible })}
+			form={form}
+			enviar={() =>
+				actions.atencion.registrarRealizacion({ idEstudio, fDisponible: aIso(form.getValues("fDisponible")) })
+			}
 		>
-			<Campo etiqueta="Resultados disponibles desde">
-				<Input type="date" min={hoy} value={fDisponible} onChange={(e) => setFDisponible(e.target.value)} required />
-			</Campo>
+			<DatePickerField
+				name="fDisponible"
+				label="Resultados disponibles desde"
+				placeholder="Elige la fecha"
+				startMonth={hoy}
+				endMonth={new Date(hoy.getFullYear() + 1, 11)}
+				disabledDates={{ before: hoy }}
+				required
+			/>
 		</DialogoAccion>
 	);
 }

@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import { actions } from "astro:actions";
-import { addMonths, format } from "date-fns";
+import { addMonths, startOfToday } from "date-fns";
+import { useForm, useWatch } from "react-hook-form";
 import { IconAlertTriangle, IconBeach } from "@tabler/icons-react";
-import { Input } from "@/components/core/ui/input";
-import { Textarea } from "@/components/core/ui/textarea";
-import DialogoAccion, { Campo } from "@/components/empleado/DialogoAccion";
+import DialogoAccion from "@/components/empleado/DialogoAccion";
+import { TextareaField } from "@/components/core/forms/TextAreaField";
+import { DatePickerField } from "@/components/core/forms/DatePickerField";
+import { aIso } from "@/components/core/forms/fechas";
 
 /** Aviso de emergencia de hoy; recepción lo resuelve. */
 export function NotificarEmergencia({ bloqueo }: { bloqueo: string | null }) {
-	const [motivo, setMotivo] = useState("");
+	const form = useForm<{ motivo: string }>({ defaultValues: { motivo: "" } });
 	return (
 		<DialogoAccion
 			boton={<><IconAlertTriangle />Avisar emergencia</>}
@@ -20,23 +22,28 @@ export function NotificarEmergencia({ bloqueo }: { bloqueo: string | null }) {
 			textoAccion="Avisar"
 			destructiva
 			exito="Emergencia notificada a recepción"
-			onAbrir={() => setMotivo("")}
-			enviar={() => actions.ausencias.notificarEmergencia({ motivo })}
+			form={form}
+			enviar={() => actions.ausencias.notificarEmergencia({ motivo: form.getValues("motivo") })}
 		>
-			<Campo etiqueta="Motivo">
-				<Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} rows={3} required autoFocus />
-			</Campo>
+			<TextareaField name="motivo" label="Motivo" maxLength={200} rows={3} required autoFocus />
 		</DialogoAccion>
 	);
 }
 
 /** Solicitud de vacaciones: entre 1 y 5 meses de anticipación. */
 export function SolicitarVacaciones() {
-	const hoy = new Date();
-	const min = format(addMonths(hoy, 1), "yyyy-MM-dd");
-	const max = format(addMonths(hoy, 5), "yyyy-MM-dd");
-	const [fInicio, setFInicio] = useState("");
-	const [fFin, setFFin] = useState("");
+	const hoy = startOfToday();
+	const min = addMonths(hoy, 1);
+	const max = addMonths(hoy, 5);
+	const form = useForm<{ fInicio?: Date; fFin?: Date }>({ defaultValues: { fInicio: undefined, fFin: undefined } });
+	const fInicio = useWatch({ control: form.control, name: "fInicio" });
+
+	// Si el inicio queda después del fin, el fin se recorre al inicio.
+	useEffect(() => {
+		const fFin = form.getValues("fFin");
+		if (fInicio && fFin && fFin < fInicio) form.setValue("fFin", fInicio);
+	}, [fInicio, form]);
+
 	return (
 		<DialogoAccion
 			boton={<><IconBeach />Solicitar vacaciones</>}
@@ -46,29 +53,31 @@ export function SolicitarVacaciones() {
 			descripcion="El inicio debe estar entre 1 y 5 meses a partir de hoy y no debes tener citas en esas fechas. La administración aprueba la solicitud."
 			textoAccion="Enviar solicitud"
 			exito="Solicitud de vacaciones enviada"
-			onAbrir={() => {
-				setFInicio("");
-				setFFin("");
+			form={form}
+			enviar={() => {
+				const { fInicio, fFin } = form.getValues();
+				return actions.ausencias.solicitarVacaciones({ fInicio: aIso(fInicio), fFin: aIso(fFin) });
 			}}
-			enviar={() => actions.ausencias.solicitarVacaciones({ fInicio, fFin })}
 		>
 			<div className="grid grid-cols-2 gap-3">
-				<Campo etiqueta="Desde">
-					<Input
-						type="date"
-						min={min}
-						max={max}
-						value={fInicio}
-						onChange={(e) => {
-							setFInicio(e.target.value);
-							if (fFin && fFin < e.target.value) setFFin(e.target.value);
-						}}
-						required
-					/>
-				</Campo>
-				<Campo etiqueta="Hasta">
-					<Input type="date" min={fInicio || min} value={fFin} onChange={(e) => setFFin(e.target.value)} required />
-				</Campo>
+				<DatePickerField
+					name="fInicio"
+					label="Desde"
+					placeholder="Elige la fecha"
+					startMonth={min}
+					endMonth={max}
+					disabledDates={[{ before: min }, { after: max }]}
+					required
+				/>
+				<DatePickerField
+					name="fFin"
+					label="Hasta"
+					placeholder="Elige la fecha"
+					startMonth={fInicio ?? min}
+					endMonth={new Date(max.getFullYear() + 1, 11)}
+					disabledDates={{ before: fInicio ?? min }}
+					required
+				/>
 			</div>
 		</DialogoAccion>
 	);

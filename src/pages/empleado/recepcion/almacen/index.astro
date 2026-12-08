@@ -1,9 +1,9 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
 import PestanasAlmacen from "@/components/empleado/recepcion/almacen/PestanasAlmacen.astro";
 import ProductoFormulario from "@/components/empleado/recepcion/almacen/ProductoFormulario";
-import { buttonVariants } from "@/components/core/ui/button";
-import { IconAlertTriangle, IconChevronRight, IconSearch } from "@tabler/icons-react";
+import { IconAlertTriangle, IconChevronRight } from "@tabler/icons-react";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
 import { LOGIN_EMPLEADO } from "@/lib/sesion";
 import { pesos } from "@/lib/caja";
@@ -79,23 +79,27 @@ const chip = (activa: boolean) =>
 				</span>
 				Solo por surtir
 			</a>
-			<form method="get" class="flex min-w-60 flex-1 gap-2" role="search">
-				{tipo && <input type="hidden" name="tipo" value={tipo} />}
-				{soloAlerta && <input type="hidden" name="alerta" value="1" />}
-				<div class="relative flex-1">
-					<IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-					<input
-						type="search"
-						name="q"
-						value={q}
-						placeholder="Nombre, fabricante o clave"
-						aria-label="Buscar producto"
-						maxlength="50"
-						class="h-8 w-full rounded-lg border border-input bg-transparent pr-2.5 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-					/>
-				</div>
-				<button type="submit" class={buttonVariants({ variant: "outline" })}>Buscar</button>
-			</form>
+			<FormularioFiltros
+				client:load
+				role="search"
+				className="min-w-60 flex-1 flex-nowrap gap-2"
+				boton="Buscar"
+				botonVariante="outline"
+				ocultos={{ ...(tipo && { tipo }), ...(soloAlerta && { alerta: "1" }) }}
+				campos={[
+					{
+						tipo: "texto",
+						name: "q",
+						label: "Buscar producto",
+						ocultarEtiqueta: true,
+						valor: q,
+						icono: "buscar",
+						maxLength: 50,
+						placeholder: "Nombre, fabricante o clave",
+						className: "w-auto flex-1",
+					},
+				]}
+			/>
 		</div>
 
 		{

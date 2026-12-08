@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { actions } from "astro:actions";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { format } from "date-fns";
 import { es as esFechas } from "date-fns/locale";
 import { es } from "react-day-picker/locale";
@@ -15,6 +16,7 @@ import { Calendar } from "@/components/core/ui/calendar";
 import { Button, buttonVariants } from "@/components/core/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/core/ui/alert";
 import { Toaster } from "@/components/core/ui/sonner";
+import { SelectField } from "@/components/core/forms/SelectField";
 import { formatoMoneda } from "@/lib/citas";
 import type { DoctorDisponible, Especialidad, Horario } from "@/lib/agenda";
 
@@ -24,9 +26,6 @@ interface Props {
 
 /** Estado de un dato que se pide al server. */
 type Carga<T> = { estado: "inactivo" } | { estado: "cargando" } | { estado: "listo"; datos: T } | { estado: "error"; mensaje: string };
-
-const SELECT =
-	"h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
 
 /** "2026-12-10" → Date local (sin desfase por zona horaria). */
 function aFecha(iso: string): Date {
@@ -72,8 +71,12 @@ function useCarga<T>(
 }
 
 export default function AgendarCitaForm({ especialidades }: Props) {
-	const [idEspecialidad, setIdEspecialidad] = useState<number | null>(null);
-	const [cedula, setCedula] = useState<string | null>(null);
+	const form = useForm<{ especialidad: string; medico: string }>({
+		defaultValues: { especialidad: "", medico: "" },
+	});
+	const [especialidad, medico] = useWatch({ control: form.control, name: ["especialidad", "medico"] });
+	const idEspecialidad = especialidad ? Number(especialidad) : null;
+	const cedula = medico || null;
 	const [dia, setDia] = useState<Date | undefined>();
 	const [inicio, setInicio] = useState<string | null>(null);
 	const [enviando, setEnviando] = useState(false);
@@ -112,19 +115,17 @@ export default function AgendarCitaForm({ especialidades }: Props) {
 	}, [fechas]);
 
 	// Cada selección limpia las que dependen de ella.
-	function elegirEspecialidad(valor: string) {
-		setIdEspecialidad(valor ? Number(valor) : null);
-		setCedula(null);
-		setDia(undefined);
-		setInicio(null);
-		setErrorEnvio(null);
-	}
-	function elegirDoctor(valor: string) {
-		setCedula(valor || null);
-		setDia(undefined);
-		setInicio(null);
-		setErrorEnvio(null);
-	}
+	useEffect(() => {
+		const sub = form.watch((_, { name }) => {
+			if (name === "especialidad") form.setValue("medico", "");
+			if (name === "especialidad" || name === "medico") {
+				setDia(undefined);
+				setInicio(null);
+				setErrorEnvio(null);
+			}
+		});
+		return () => sub.unsubscribe();
+	}, [form]);
 	function elegirDia(valor: Date | undefined) {
 		setDia(valor);
 		setInicio(null);
@@ -156,56 +157,41 @@ export default function AgendarCitaForm({ especialidades }: Props) {
 	return (
 		<>
 			<Toaster position="top-center" richColors />
+			<FormProvider {...form}>
 			<div className="mt-6 grid gap-6">
 				{/* 1. Especialidad */}
-				<div>
-					<label htmlFor="especialidad" className="mb-2 block text-sm font-medium">
-						Especialidad médica
-					</label>
-					<select
-						id="especialidad"
-						className={SELECT}
-						value={idEspecialidad ?? ""}
-						disabled={enviando}
-						onChange={(e) => elegirEspecialidad(e.target.value)}
-					>
-						<option value="">Selecciona una especialidad</option>
-						{especialidades.map((e) => (
-							<option key={e.idEspecialidad} value={e.idEspecialidad}>
-								{e.nombre} · {formatoMoneda(e.precio)}
-							</option>
-						))}
-					</select>
-				</div>
+				<SelectField
+					name="especialidad"
+					label="Especialidad médica"
+					placeholder="Selecciona una especialidad"
+					disabled={enviando}
+					options={especialidades.map((e) => ({
+						label: `${e.nombre} · ${formatoMoneda(e.precio)}`,
+						value: String(e.idEspecialidad),
+					}))}
+				/>
 
 				{/* 2. Médico */}
 				<div>
-					<label htmlFor="medico" className="mb-2 block text-sm font-medium">
-						Médico
-					</label>
-					<select
-						id="medico"
-						className={SELECT}
-						value={cedula ?? ""}
-						disabled={doctores.estado !== "listo" || doctores.datos.length === 0 || enviando}
-						onChange={(e) => elegirDoctor(e.target.value)}
-					>
-						<option value="">
-							{doctores.estado === "inactivo"
+					<SelectField
+						name="medico"
+						label="Médico"
+						placeholder={
+							doctores.estado === "inactivo"
 								? "Se mostrará al elegir una especialidad"
 								: doctores.estado === "cargando"
 									? "Cargando médicos…"
 									: doctores.estado === "listo" && doctores.datos.length === 0
 										? "No hay médicos disponibles en esta especialidad"
-										: "Selecciona un médico"}
-						</option>
-						{doctores.estado === "listo" &&
-							doctores.datos.map((d) => (
-								<option key={d.cedulaProfesional} value={d.cedulaProfesional}>
-									{d.nombreCompleto}
-								</option>
-							))}
-					</select>
+										: "Selecciona un médico"
+						}
+						disabled={doctores.estado !== "listo" || doctores.datos.length === 0 || enviando}
+						options={
+							doctores.estado === "listo"
+								? doctores.datos.map((d) => ({ label: d.nombreCompleto, value: d.cedulaProfesional }))
+								: []
+						}
+					/>
 					{doctores.estado === "error" && (
 						<p className="mt-2 text-xs text-destructive">{doctores.mensaje}</p>
 					)}
@@ -339,6 +325,7 @@ export default function AgendarCitaForm({ especialidades }: Props) {
 					</Button>
 				</div>
 			</div>
+			</FormProvider>
 		</>
 	);
 }

@@ -1,4 +1,5 @@
-import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { FormProvider, type FieldValues, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { IconLoader2 } from "@tabler/icons-react";
 import { Button } from "@/components/core/ui/button";
@@ -26,6 +27,11 @@ interface Props<T> {
 	children?: ReactNode;
 	textoAccion: string;
 	destructiva?: boolean;
+	/**
+	 * Formulario (react-hook-form) con los campos de core/forms; si se da, se valida antes de `enviar`.
+	 * Al abrir el diálogo se reinicia a sus valores por defecto.
+	 */
+	form?: UseFormReturn<any>;
 	/** Llama a la acción; se reinicia el formulario al abrir con `onAbrir`. */
 	enviar: () => Promise<Resultado<T>>;
 	onAbrir?: () => void;
@@ -45,6 +51,7 @@ export default function DialogoAccion<T = unknown>({
 	children,
 	textoAccion,
 	destructiva,
+	form,
 	enviar,
 	onAbrir,
 	exito,
@@ -53,8 +60,7 @@ export default function DialogoAccion<T = unknown>({
 	const [abierta, setAbierta] = useState(false);
 	const [enviando, setEnviando] = useState(false);
 
-	async function confirmar(e: FormEvent) {
-		e.preventDefault();
+	async function confirmar() {
 		setEnviando(true);
 		const { data, error } = await enviar();
 		if (error || !data || data.error) {
@@ -79,6 +85,7 @@ export default function DialogoAccion<T = unknown>({
 				size={tamano}
 				disabled={deshabilitado}
 				onClick={() => {
+					form?.reset();
 					onAbrir?.();
 					setAbierta(true);
 				}}
@@ -92,7 +99,7 @@ export default function DialogoAccion<T = unknown>({
 				}}
 			>
 				<AlertDialogContent>
-					<form onSubmit={confirmar} className="flex flex-col gap-4">
+					<Formulario form={form} alEnviar={confirmar}>
 						<AlertDialogHeader>
 							<AlertDialogTitle>{titulo}</AlertDialogTitle>
 							<AlertDialogDescription>{descripcion}</AlertDialogDescription>
@@ -107,23 +114,41 @@ export default function DialogoAccion<T = unknown>({
 								{textoAccion}
 							</Button>
 						</AlertDialogFooter>
-					</form>
+					</Formulario>
 				</AlertDialogContent>
 			</AlertDialog>
 		</>
 	);
 }
 
-/** Etiqueta con su campo, para los formularios de los diálogos. */
-export function Campo({ etiqueta, nota, children }: { etiqueta: string; nota?: string; children: ReactNode }) {
+/** El <form> del diálogo: con react-hook-form valida primero; sin él, envía directo. */
+function Formulario({
+	form,
+	alEnviar,
+	children,
+}: {
+	form?: UseFormReturn<FieldValues>;
+	alEnviar: () => void;
+	children: ReactNode;
+}) {
+	if (!form) {
+		return (
+			<form
+				onSubmit={(e) => {
+					e.preventDefault();
+					alEnviar();
+				}}
+				className="flex flex-col gap-4"
+			>
+				{children}
+			</form>
+		);
+	}
 	return (
-		<label className="flex flex-col gap-1 text-sm font-medium">
-			{etiqueta}
-			{children}
-			{nota && <span className="text-xs font-normal text-muted-foreground">{nota}</span>}
-		</label>
+		<FormProvider {...form}>
+			<form onSubmit={form.handleSubmit(alEnviar)} className="flex flex-col gap-4">
+				{children}
+			</form>
+		</FormProvider>
 	);
 }
-
-export const claseSelect =
-	"h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";

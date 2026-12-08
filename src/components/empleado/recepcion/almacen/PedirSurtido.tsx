@@ -1,8 +1,8 @@
-import { useState } from "react";
 import { actions } from "astro:actions";
+import { useForm } from "react-hook-form";
 import { IconTruckDelivery } from "@tabler/icons-react";
-import { Input } from "@/components/core/ui/input";
-import DialogoAccion, { Campo } from "@/components/empleado/DialogoAccion";
+import DialogoAccion from "@/components/empleado/DialogoAccion";
+import { TextField } from "@/components/core/forms/TextField";
 
 interface Props {
 	claveProducto: number;
@@ -14,7 +14,7 @@ interface Props {
 
 /** Solicitud de surtido de un producto con 15 piezas o menos. */
 export default function PedirSurtido({ claveProducto, nombre, existencias, bloqueo }: Props) {
-	const [cantidad, setCantidad] = useState("");
+	const form = useForm<{ cantidad?: number }>({ defaultValues: { cantidad: undefined } });
 	return (
 		<DialogoAccion
 			boton={<><IconTruckDelivery />Pedir surtido</>}
@@ -24,21 +24,10 @@ export default function PedirSurtido({ claveProducto, nombre, existencias, bloqu
 			descripcion={`${nombre}: quedan ${existencias} ${existencias === 1 ? "pieza" : "piezas"}. Al llegar se registra en Surtido con la cantidad pedida.`}
 			textoAccion="Pedir"
 			exito="Solicitud de surtido registrada"
-			onAbrir={() => setCantidad("")}
-			enviar={() => actions.almacen.pedirSurtido({ claveProducto, cantidad: Number(cantidad) })}
+			form={form}
+			enviar={() => actions.almacen.pedirSurtido({ claveProducto, cantidad: Number(form.getValues("cantidad")) })}
 		>
-			<Campo etiqueta="Cantidad">
-				<Input
-					type="number"
-					min="1"
-					max="10000"
-					step="1"
-					value={cantidad}
-					onChange={(e) => setCantidad(e.target.value)}
-					required
-					autoFocus
-				/>
-			</Campo>
+			<TextField name="cantidad" label="Cantidad" type="number" min="1" max="10000" step="1" required autoFocus />
 		</DialogoAccion>
 	);
 }

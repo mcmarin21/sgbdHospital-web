@@ -1,15 +1,15 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
 import EncabezadoConsulta from "@/components/empleado/admin/EncabezadoConsulta.astro";
 import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
-import { buttonVariants } from "@/components/core/ui/button";
 import { IconArrowRight } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
 import { LOGIN_EMPLEADO } from "@/lib/sesion";
 import { pesos } from "@/lib/caja";
-import { claseFiltro, ESTATUS_CITA, rangoFechas, type MovimientoEstatus } from "@/lib/admin";
+import { ESTATUS_CITA, rangoFechas, type MovimientoEstatus } from "@/lib/admin";
 
 const params = Astro.url.searchParams;
 const { desde, hasta } = rangoFechas(params);
@@ -36,28 +36,23 @@ const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale
 			descripcion="Cada cambio de estatus de las citas: quién lo hizo y cuánto se devolvió."
 			error={res.ok ? undefined : res.mensaje}
 		>
-			<form method="get" class="flex flex-wrap items-end gap-3">
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Desde
-					<input type="date" name="desde" value={desde} class={claseFiltro} />
-				</label>
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Hasta
-					<input type="date" name="hasta" value={hasta} class={claseFiltro} />
-				</label>
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Estatus
-					<select name="estatus" class={claseFiltro}>
-						<option value="">Todos</option>
-						{ESTATUS_CITA.map((e) => <option value={e} selected={e === estatus}>{e}</option>)}
-					</select>
-				</label>
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					No. de cita
-					<input type="number" name="cita" value={idCita} min="1" placeholder="Todas" class={`${claseFiltro} w-28`} />
-				</label>
-				<button type="submit" class={buttonVariants()}>Consultar</button>
-			</form>
+			<FormularioFiltros
+				client:load
+				campos={[
+					{ tipo: "fecha", name: "desde", label: "Desde", valor: desde, antesDe: "hasta" },
+					{ tipo: "fecha", name: "hasta", label: "Hasta", valor: hasta, despuesDe: "desde" },
+					{
+						tipo: "select",
+						name: "estatus",
+						label: "Estatus",
+						valor: estatus,
+						todos: "Todos",
+						className: "w-56",
+						opciones: ESTATUS_CITA.map((e) => ({ label: e, value: e })),
+					},
+					{ tipo: "texto", name: "cita", label: "No. de cita", valor: idCita, numero: true, min: 1, placeholder: "Todas", className: "w-28" },
+				]}
+			/>
 			{idCita && <p class="text-xs text-muted-foreground">Historia completa de la cita {idCita} (no se aplican las fechas ni el estatus).</p>}
 		</EncabezadoConsulta>
 

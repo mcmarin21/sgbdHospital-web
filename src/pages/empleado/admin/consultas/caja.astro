@@ -1,13 +1,13 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
 import EncabezadoConsulta from "@/components/empleado/admin/EncabezadoConsulta.astro";
-import { buttonVariants } from "@/components/core/ui/button";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
 import { LOGIN_EMPLEADO } from "@/lib/sesion";
 import { pesos, type TiqueResumen } from "@/lib/caja";
-import { claseFiltro, rangoFechas } from "@/lib/admin";
+import { rangoFechas } from "@/lib/admin";
 
 const { desde, hasta } = rangoFechas(Astro.url.searchParams);
 const token = Astro.cookies.get(AUTH_COOKIE)?.value;
@@ -38,17 +38,13 @@ const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale
 			descripcion="Tiques cobrados en caja por fecha, con el total por recepcionista."
 			error={res.ok ? undefined : res.mensaje}
 		>
-			<form method="get" class="flex flex-wrap items-end gap-3">
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Desde
-					<input type="date" name="desde" value={desde} class={claseFiltro} />
-				</label>
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Hasta
-					<input type="date" name="hasta" value={hasta} class={claseFiltro} />
-				</label>
-				<button type="submit" class={buttonVariants()}>Consultar</button>
-			</form>
+			<FormularioFiltros
+				client:load
+				campos={[
+					{ tipo: "fecha", name: "desde", label: "Desde", valor: desde, antesDe: "hasta" },
+					{ tipo: "fecha", name: "hasta", label: "Hasta", valor: hasta, despuesDe: "desde" },
+				]}
+			/>
 		</EncabezadoConsulta>
 
 		{

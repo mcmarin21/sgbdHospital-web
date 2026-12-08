@@ -1,12 +1,11 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
 import EncabezadoConsulta from "@/components/empleado/admin/EncabezadoConsulta.astro";
-import { buttonVariants } from "@/components/core/ui/button";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
 import { LOGIN_EMPLEADO } from "@/lib/sesion";
 import { pesos } from "@/lib/caja";
 import { TIPOS_PRODUCTO, type Producto } from "@/lib/almacen";
-import { claseFiltro } from "@/lib/admin";
 
 const params = Astro.url.searchParams;
 const q = (params.get("q") ?? "").trim().slice(0, 50);
@@ -35,24 +34,21 @@ const enAlerta = productos.filter((p) => p.alertaSurtido).length;
 			descripcion="Existencias del almacén. Los pedidos y las bajas de lotes los hace recepción."
 			error={res.ok ? undefined : res.mensaje}
 		>
-			<form method="get" class="flex flex-wrap items-end gap-3">
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Producto
-					<input type="search" name="q" value={q} maxlength="50" placeholder="Nombre, fabricante o clave" class={`${claseFiltro} w-64`} />
-				</label>
-				<label class="flex flex-col gap-1 text-xs text-muted-foreground">
-					Tipo
-					<select name="tipo" class={claseFiltro}>
-						<option value="">Todos</option>
-						{TIPOS_PRODUCTO.map((t) => <option value={t.nombre} selected={t.nombre === tipo}>{t.nombre}</option>)}
-					</select>
-				</label>
-				<label class="flex h-8 items-center gap-2 text-sm text-muted-foreground">
-					<input type="checkbox" name="alerta" value="1" checked={soloAlerta} class="size-4 accent-primary" />
-					Solo por surtir
-				</label>
-				<button type="submit" class={buttonVariants()}>Consultar</button>
-			</form>
+			<FormularioFiltros
+				client:load
+				campos={[
+					{ tipo: "texto", name: "q", label: "Producto", valor: q, maxLength: 50, placeholder: "Nombre, fabricante o clave", className: "w-64" },
+					{
+						tipo: "select",
+						name: "tipo",
+						label: "Tipo",
+						valor: tipo,
+						todos: "Todos",
+						opciones: TIPOS_PRODUCTO.map((t) => ({ label: t.nombre, value: t.nombre })),
+					},
+					{ tipo: "check", name: "alerta", label: "Solo por surtir", valor: soloAlerta },
+				]}
+			/>
 		</EncabezadoConsulta>
 
 		{
