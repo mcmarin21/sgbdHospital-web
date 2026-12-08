@@ -18,6 +18,7 @@ export interface DatePickerFieldProps extends BaseFieldProps{
     captionLayout?: "dropdown" | "dropdown-months" | "dropdown-years" | "label"
     startMonth?: Date
     endMonth?: Date
+    required?: boolean
 }
 
 export function DatePickerField({
@@ -25,9 +26,11 @@ export function DatePickerField({
                                     label,
                                     description,
                                     className,
+                                    hideLabel,
                                     placeholder = "Pick a date",
                                     dateFormat = "PPP",
                                     disabled,
+                                    required,
                                     disabledDates,
                                     captionLayout = "dropdown",
                                     startMonth = new Date(new Date().getFullYear() - 10, 0),
@@ -41,12 +44,13 @@ export function DatePickerField({
         <Controller
             name={name}
             control={control}
+            rules={{ required: required ? "Este campo es obligatorio" : false }}
             render={({ field, fieldState }) => {
                 const value: Date | undefined = field.value ?? undefined
 
                 return (
                     <Field data-invalid={fieldState.invalid} className={className}>
-                        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                        <FieldLabel htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</FieldLabel>
                         <Popover
                             open={open}
                             onOpenChange={(isOpen) => {

@@ -68,6 +68,8 @@ export interface TokenClaims {
 	curp: string | null;
 	/** Solo en el token de un doctor. */
 	cedulaProfesional: string | null;
+	/** Número de empleado (solo en tokens de empleados). */
+	idEmpleado: number | null;
 	/** Expiración en segundos desde 1970 (claim `exp`). */
 	exp: number | null;
 }
@@ -98,6 +100,7 @@ export function leerToken(token: string | undefined): TokenClaims | null {
 			curp: typeof claims.curp === "string" ? claims.curp : null,
 			cedulaProfesional:
 				typeof claims.cedulaProfesional === "string" ? claims.cedulaProfesional : null,
+			idEmpleado: typeof claims.idEmpleado === "number" ? claims.idEmpleado : null,
 			exp: typeof claims.exp === "number" ? claims.exp : null,
 		};
 	} catch {

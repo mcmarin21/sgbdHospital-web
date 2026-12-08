@@ -1,11 +1,12 @@
 ---
-import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import LayoutDoctor from "@/components/empleado/doctor/LayoutDoctor.astro";
 import HistorialPaciente from "@/components/empleado/doctor/HistorialPaciente.astro";
 import RecetaVista from "@/components/empleado/doctor/RecetaVista.astro";
 import FormularioConsulta from "@/components/empleado/doctor/FormularioConsulta";
+import EditarHistorial from "@/components/empleado/doctor/EditarHistorial";
 import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
-import { Toaster } from "@/components/core/ui/sonner";
-import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowLeft, IconPrinter } from "@tabler/icons-react";
+import { buttonVariants } from "@/components/core/ui/button";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
@@ -15,6 +16,7 @@ import {
 	esFechaIso,
 	fechaIso,
 	type CitaPendiente,
+	type ElementoCatalogo,
 	type HistorialMedico,
 	type Receta,
 } from "@/lib/atencion";
@@ -23,6 +25,7 @@ const idCita = Number(Astro.params.id);
 const param = Astro.url.searchParams.get("fecha");
 const fecha = esFechaIso(param) ? param : fechaIso(new Date());
 const volver = `/empleado/doctor?fecha=${fecha}`;
+const imprimir = Astro.url.searchParams.get("imprimir") === "1";
 const token = Astro.cookies.get(AUTH_COOKIE)?.value;
 
 const salir = () => {
@@ -33,6 +36,7 @@ const salir = () => {
 let cita: CitaPendiente | undefined;
 let historial: HistorialMedico | undefined;
 let receta: Receta | undefined;
+let catalogos: { alergias: ElementoCatalogo[]; enfermedades: ElementoCatalogo[]; sangre: string[] } | undefined;
 let problema: string | undefined;
 
 if (!Number.isInteger(idCita) || idCita <= 0) {
@@ -49,6 +53,19 @@ if (!Number.isInteger(idCita) || idCita <= 0) {
 		if (res.status === 401) return salir();
 		historial = res.data;
 		if (!res.ok) problema = res.mensaje;
+		// Catálogos públicos para corregir el historial.
+		const [alergias, enfermedades, sangre] = await Promise.all([
+			apiRequest<ElementoCatalogo[]>("/v1/alergia"),
+			apiRequest<ElementoCatalogo[]>("/v1/enfermedad-cronica"),
+			apiRequest<{ id: number; nombre: string }[]>("/v1/tipo-sangre"),
+		]);
+		if (alergias.ok && enfermedades.ok && sangre.ok) {
+			catalogos = {
+				alergias: alergias.data ?? [],
+				enfermedades: enfermedades.data ?? [],
+				sangre: (sangre.data ?? []).map((t) => t.nombre),
+			};
+		}
 	} else if (!cita) {
 		const res = await apiRequest<Receta>(`/v1/cita/${idCita}/receta`, { token });
 		if (res.status === 401) return salir();
@@ -58,11 +75,11 @@ if (!Number.isInteger(idCita) || idCita <= 0) {
 }
 ---
 
-<SeccionEmpleado titulo="Doctor">
+<LayoutDoctor pagina={cita?.nombrePaciente ?? "Consulta"}>
 	<div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
 		<a
 			href={volver}
-			class="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+			class="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground print:hidden"
 		>
 			<IconArrowLeft className="size-4" />
 			Volver a la agenda
@@ -87,7 +104,24 @@ if (!Number.isInteger(idCita) || idCita <= 0) {
 			</section>
 		)}
 
-		{historial && <HistorialPaciente historial={historial} />}
+		{historial && (
+			<HistorialPaciente historial={historial}>
+				{cita && catalogos && (
+					<EditarHistorial
+						slot="acciones"
+						client:load
+						curp={historial.curp}
+						padecimientosPrevios={historial.padecimientosPrevios}
+						tipoSangre={historial.tipoSangre}
+						alergias={historial.alergias.map((a) => a.id)}
+						enfermedadesCronicas={historial.enfermedadesCronicas.map((e) => e.id)}
+						catalogoAlergias={catalogos.alergias}
+						catalogoEnfermedades={catalogos.enfermedades}
+						tiposSangre={catalogos.sangre}
+					/>
+				)}
+			</HistorialPaciente>
+		)}
 
 		{cita && historial && (
 			<FormularioConsulta client:load idCita={cita.idCita} peso={historial.peso} estatura={historial.estatura} />
@@ -99,7 +133,22 @@ if (!Number.isInteger(idCita) || idCita <= 0) {
 			</p>
 		)}
 
-		{receta && <RecetaVista receta={receta} />}
+		{
+			receta && (
+				<>
+					<button
+						type="button"
+						onclick="window.print()"
+						class={`${buttonVariants({ variant: "outline", size: "sm" })} self-end print:hidden`}
+					>
+						<IconPrinter />
+						Imprimir receta
+					</button>
+					<RecetaVista receta={receta} />
+				</>
+			)
+		}
+		{/* Recién emitida: se manda a imprimir (RF 1.2.3). */}
+		{receta && imprimir && <script is:inline>window.addEventListener("load", () => window.print());</script>}
 	</div>
-	<Toaster client:load position="top-center" richColors />
-</SeccionEmpleado>
+</LayoutDoctor>

@@ -1,0 +1,109 @@
+---
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import PestanasSolicitudes from "@/components/empleado/admin/PestanasSolicitudes.astro";
+import InterruptorResueltas from "@/components/empleado/admin/InterruptorResueltas.astro";
+import ResolverSolicitud from "@/components/empleado/admin/ResolverSolicitud";
+import { IconAlertTriangle } from "@tabler/icons-react";
+import { differenceInCalendarDays, format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { COLOR_ESTADO, type SolicitudCambioAdmin, type VacacionesAdmin } from "@/lib/admin";
+
+const todas = Astro.url.searchParams.get("todas") === "1";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const [res, pendientesCambio] = await Promise.all([
+	apiRequest<VacacionesAdmin[]>(`/v1/admin/vacaciones?soloPendientes=${!todas}`, { token }),
+	apiRequest<SolicitudCambioAdmin[]>("/v1/admin/solicitud-cambio?soloPendientes=true", { token }),
+]);
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const hoy = format(new Date(), "yyyy-MM-dd");
+// Pendientes primero, por fecha de inicio; luego las demás, las más próximas arriba.
+const vacaciones = [...(res.data ?? [])].sort(
+	(a, b) =>
+		Number(b.estado === "Pendiente") - Number(a.estado === "Pendiente") ||
+		(a.estado === "Pendiente" ? a.fInicio.localeCompare(b.fInicio) : b.fInicio.localeCompare(a.fInicio)),
+);
+const pendientes = vacaciones.filter((v) => v.estado === "Pendiente").length;
+const dia = (f: string) => format(new Date(`${f}T00:00:00`), "EEE d 'de' MMM yyyy", { locale: es });
+const dias = (v: VacacionesAdmin) =>
+	differenceInCalendarDays(new Date(`${v.fFin}T00:00:00`), new Date(`${v.fInicio}T00:00:00`)) + 1;
+---
+
+<LayoutAdmin pagina="Vacaciones · Solicitudes">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Solicitudes</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Vacaciones que piden los doctores. Solo se aprueban antes de que empiece el periodo y si no tienen citas en
+					esas fechas.
+				</p>
+			</div>
+			<PestanasSolicitudes
+				actual="vacaciones"
+				cambios={pendientesCambio.ok ? (pendientesCambio.data?.length ?? 0) : null}
+				vacaciones={pendientes}
+			/>
+		</header>
+		<InterruptorResueltas todas={todas} />
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : vacaciones.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					{todas ? "No hay solicitudes de vacaciones." : "No hay solicitudes de vacaciones pendientes."}
+				</p>
+			) : (
+				<ul class="divide-y rounded-lg border">
+					{vacaciones.map((v) => {
+						const empezo = v.fInicio <= hoy;
+						return (
+							<li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+								<div class="min-w-0 flex-1">
+									<p class="text-sm">
+										<a href={`/empleado/admin/empleado/${v.numeroEmpleado}`} class="font-medium hover:underline">
+											{v.nombreEmpleado}
+										</a>
+										<span class="text-muted-foreground"> · No. {v.numeroEmpleado}</span>
+									</p>
+									<p class="text-sm">
+										{dia(v.fInicio)} al {dia(v.fFin)}{" "}
+										<span class="text-muted-foreground">
+											({dias(v)} {dias(v) === 1 ? "día" : "días"})
+										</span>
+									</p>
+									{v.estado === "Pendiente" && empezo && (
+										<p class="text-xs text-destructive">El periodo ya empezó: solo puede rechazarse.</p>
+									)}
+								</div>
+								{v.estado === "Pendiente" ? (
+									<ResolverSolicitud
+										client:visible
+										tipo="vacaciones"
+										idSolicitud={v.idSolicitud}
+										nombreEmpleado={v.nombreEmpleado}
+										resumen={`${v.nombreEmpleado}: del ${dia(v.fInicio)} al ${dia(v.fFin)}`}
+										puedeAprobar={!empezo}
+										motivoNoAprobar="El periodo ya empezó"
+									/>
+								) : (
+									<span class:list={["rounded-full px-2 py-0.5 text-xs font-medium", COLOR_ESTADO[v.estado]]}>
+										{v.estado}
+									</span>
+								)}
+							</li>
+						);
+					})}
+				</ul>
+			)
+		}
+	</section>
+</LayoutAdmin>

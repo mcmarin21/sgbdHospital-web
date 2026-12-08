@@ -1,0 +1,128 @@
+---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
+import LayoutDoctor from "@/components/empleado/doctor/LayoutDoctor.astro";
+import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
+import { IconAlertTriangle, IconFileText } from "@tabler/icons-react";
+import { format, subMonths } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE, leerToken } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { MovimientoCita } from "@/lib/doctores";
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const params = Astro.url.searchParams;
+const leer = (k: string) => (FECHA.test(params.get(k) ?? "") ? (params.get(k) as string) : "");
+const hoy = format(new Date(), "yyyy-MM-dd");
+const hasta = leer("hasta") || hoy;
+const desde = leer("desde") || format(subMonths(new Date(`${hasta}T00:00:00`), 1), "yyyy-MM-dd");
+const curp = (params.get("curp") ?? "").trim().toUpperCase();
+const curpValida = /^[A-Z0-9]{18}$/.test(curp);
+
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const miCedula = leerToken(token)?.cedulaProfesional;
+const filtro = new URLSearchParams({ desde, hasta, ...(curpValida && { curp }) });
+const res = await apiRequest<MovimientoCita[]>(`/v1/bitacora/historial-cita?${filtro}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const movimientos = [...(res.data ?? [])].sort(
+	(a, b) =>
+		`${b.fechaCita}${b.horaCita}`.localeCompare(`${a.fechaCita}${a.horaCita}`) ||
+		b.fechaMovimiento.localeCompare(a.fechaMovimiento),
+);
+const momento = (f: string) => format(new Date(f), "d MMM, HH:mm", { locale: es });
+const diaCita = (m: MovimientoCita) =>
+	format(new Date(`${m.fechaCita}T${m.horaCita}`), "EEE d MMM yyyy, HH:mm", { locale: es });
+---
+
+<LayoutDoctor pagina="Historial de citas">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header>
+			<h1 class="text-2xl font-bold tracking-tight">Historial de citas</h1>
+			<p class="mt-1 text-sm text-muted-foreground">
+				Movimientos de las citas de tus pacientes (también con otros doctores), por fecha de la cita.
+			</p>
+		</header>
+
+		<FormularioFiltros
+			client:load
+			campos={[
+				{ tipo: "texto", name: "curp", label: "CURP del paciente", valor: curp, maxLength: 18, placeholder: "Todos", clave: true },
+				{ tipo: "fecha", name: "desde", label: "Desde", valor: desde, antesDe: "hasta" },
+				{ tipo: "fecha", name: "hasta", label: "Hasta", valor: hasta, despuesDe: "desde" },
+			]}
+		/>
+		{curp && !curpValida && <p class="text-sm text-destructive">La CURP tiene 18 caracteres; se muestran todos tus pacientes.</p>}
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : movimientos.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					No hay movimientos en esas fechas.
+				</p>
+			) : (
+				<>
+					<p class="text-xs text-muted-foreground">
+						{movimientos.length} {movimientos.length === 1 ? "movimiento" : "movimientos"}
+					</p>
+					<div class="overflow-x-auto rounded-lg border">
+						<table class="w-full text-sm">
+							<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+								<tr>
+									<th class="p-3 font-medium">Cita</th>
+									<th class="p-3 font-medium">Paciente</th>
+									<th class="p-3 font-medium">Doctor</th>
+									<th class="p-3 font-medium">Estatus</th>
+									<th class="p-3 font-medium">Movimiento</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y">
+								{movimientos.map((m) => (
+									<tr>
+										<td class="p-3 whitespace-nowrap capitalize">{diaCita(m)}</td>
+										<td class="p-3">
+											<a href={`?${new URLSearchParams({ desde, hasta, curp: m.curp })}`} class="hover:underline">
+												{m.nombrePaciente}
+											</a>
+											<span class="block font-mono text-xs text-muted-foreground">{m.curp}</span>
+										</td>
+										<td class="p-3">
+											{m.cedulaProfesional === miCedula ? "Tú" : m.nombreDoctor}
+											<span class="block text-xs text-muted-foreground">
+												{m.especialidad}
+												{m.consultorio != null && ` · consultorio ${m.consultorio}`}
+											</span>
+										</td>
+										<td class="p-3">
+											<div class="flex flex-col items-start gap-1">
+												<EstadoCitaBadge estado={m.estatus} />
+												{m.idReceta && m.cedulaProfesional === miCedula && (
+													<a
+														href={`/empleado/doctor/cita/${m.idCita}?fecha=${m.fechaCita}`}
+														class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+													>
+														<IconFileText className="size-3.5" />
+														Receta {m.idReceta}
+													</a>
+												)}
+											</div>
+										</td>
+										<td class="p-3 text-xs text-muted-foreground">
+											{momento(m.fechaMovimiento)}
+											{m.realizadoPor && <span class="block">{m.realizadoPor}</span>}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</>
+			)
+		}
+	</section>
+</LayoutDoctor>

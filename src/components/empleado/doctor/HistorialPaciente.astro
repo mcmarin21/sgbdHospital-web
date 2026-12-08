@@ -21,9 +21,12 @@ const enfermedades = lista(h.enfermedadesCronicas);
 ---
 
 <section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
-	<header>
-		<h2 class="text-lg font-semibold">Historial médico</h2>
-		<p class="mt-1 text-sm text-muted-foreground">{h.nombrePaciente} · {h.curp}</p>
+	<header class="flex flex-wrap items-start justify-between gap-3">
+		<div>
+			<h2 class="text-lg font-semibold">Historial médico</h2>
+			<p class="mt-1 text-sm text-muted-foreground">{h.nombrePaciente} · {h.curp}</p>
+		</div>
+		<slot name="acciones" />
 	</header>
 
 	{

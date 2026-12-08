@@ -7,6 +7,7 @@ import type {BaseFieldProps, Option} from "@/components/core/forms/FieldProps";
 export interface SelectFieldProps extends BaseFieldProps {
     options: Option[]
     placeholder?: string
+    required?: boolean
 }
 
 export function SelectField({
@@ -14,9 +15,11 @@ export function SelectField({
                                 label,
                                 description,
                                 className,
+                                hideLabel,
                                 options,
                                 placeholder = "Selecciona una opción",
                                 disabled,
+                                required,
                             }: SelectFieldProps) {
     const { control } = useFormContext()
     const id = React.useId()
@@ -25,11 +28,13 @@ export function SelectField({
         <Controller
             name={name}
             control={control}
+            rules={{ required: required ? "Este campo es obligatorio" : false }}
             render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid} className={className}>
-                    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                    <FieldLabel htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</FieldLabel>
                     <Select
                         name={field.name}
+                        items={options}
                         value={field.value ?? ""}
                         onValueChange={field.onChange}
                         disabled={disabled}
@@ -45,7 +50,7 @@ export function SelectField({
                         </SelectTrigger>
                         <SelectContent>
                             {options.map((o) => (
-                                <SelectItem key={o.value} value={o.value}>
+                                <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
                                     {o.label}
                                 </SelectItem>
                             ))}

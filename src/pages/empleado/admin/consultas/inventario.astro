@@ -1,0 +1,113 @@
+---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import EncabezadoConsulta from "@/components/empleado/admin/EncabezadoConsulta.astro";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { pesos } from "@/lib/caja";
+import { TIPOS_PRODUCTO, type Producto } from "@/lib/almacen";
+
+const params = Astro.url.searchParams;
+const q = (params.get("q") ?? "").trim().slice(0, 50);
+const tipo = TIPOS_PRODUCTO.find((t) => t.nombre === params.get("tipo"))?.nombre ?? "";
+const soloAlerta = params.get("alerta") === "1";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const filtros = new URLSearchParams({ ...(tipo && { tipo }), ...(soloAlerta && { soloAlerta: "true" }) });
+const res = await apiRequest<Producto[]>(`/v1/almacen/producto?${filtros}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const palabras = normalizar(q).split(/\s+/).filter(Boolean);
+const productos = (res.data ?? [])
+	.filter((p) => palabras.every((w) => normalizar(`${p.nombre} ${p.fabricante} ${p.claveProducto}`).includes(w)))
+	.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+const valor = productos.reduce((s, p) => s + p.precio * p.existencias, 0);
+const enAlerta = productos.filter((p) => p.alertaSurtido).length;
+---
+
+<LayoutAdmin pagina="Inventario · Consultas">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<EncabezadoConsulta
+			actual="inventario"
+			descripcion="Existencias del almacén. Los pedidos y las bajas de lotes los hace recepción."
+			error={res.ok ? undefined : res.mensaje}
+		>
+			<FormularioFiltros
+				client:load
+				campos={[
+					{ tipo: "texto", name: "q", label: "Producto", valor: q, maxLength: 50, placeholder: "Nombre, fabricante o clave", className: "w-64" },
+					{
+						tipo: "select",
+						name: "tipo",
+						label: "Tipo",
+						valor: tipo,
+						todos: "Todos",
+						opciones: TIPOS_PRODUCTO.map((t) => ({ label: t.nombre, value: t.nombre })),
+					},
+					{ tipo: "check", name: "alerta", label: "Solo por surtir", valor: soloAlerta },
+				]}
+			/>
+		</EncabezadoConsulta>
+
+		{
+			res.ok &&
+				(productos.length === 0 ? (
+					<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+						No hay productos con esos filtros.
+					</p>
+				) : (
+					<>
+						<p class="text-xs text-muted-foreground">
+							{productos.length} {productos.length === 1 ? "producto" : "productos"} · valor en existencias{" "}
+							{pesos(valor)}
+							{enAlerta > 0 && ` · ${enAlerta} por surtir`}
+						</p>
+						<div class="overflow-x-auto rounded-lg border">
+							<table class="w-full text-sm">
+								<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+									<tr>
+										<th class="p-3 font-medium">Producto</th>
+										<th class="p-3 font-medium">Tipo</th>
+										<th class="p-3 text-right font-medium">Precio</th>
+										<th class="p-3 text-right font-medium">Existencias</th>
+										<th class="p-3 font-medium">Avisos</th>
+									</tr>
+								</thead>
+								<tbody class="divide-y">
+									{productos.map((p) => (
+										<tr>
+											<td class="p-3">
+												<span class="font-medium">{p.nombre}</span>
+												<span class="block text-xs text-muted-foreground">
+													Clave {p.claveProducto} · {p.fabricante}
+												</span>
+											</td>
+											<td class="p-3">{p.tipoProducto}</td>
+											<td class="p-3 text-right tabular-nums">{pesos(p.precio)}</td>
+											<td class="p-3 text-right font-medium tabular-nums">{p.existencias}</td>
+											<td class="p-3 text-xs">
+												<div class="flex flex-col items-start gap-1">
+													{p.alertaSurtido && (
+														<span class="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-400">
+															{p.idSolicitudPendiente ? `Pedido: ${p.cantidadSolicitada} pzas.` : "Por surtir"}
+														</span>
+													)}
+													{p.piezasCaducadas > 0 && (
+														<span class="rounded-full bg-destructive/10 px-2 py-0.5 font-medium text-destructive">
+															{p.piezasCaducadas} caducadas
+														</span>
+													)}
+												</div>
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</>
+				))
+		}
+	</section>
+</LayoutAdmin>

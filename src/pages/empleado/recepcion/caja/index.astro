@@ -1,0 +1,64 @@
+---
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import PestanasCaja from "@/components/empleado/recepcion/PestanasCaja.astro";
+import Caja from "@/components/empleado/recepcion/Caja";
+import { IconAlertTriangle } from "@tabler/icons-react";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { ProductoCaja, ServicioCaja, VacunaCaja } from "@/lib/caja";
+
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const [servicios, productos, vacunas] = await Promise.all([
+	apiRequest<ServicioCaja[]>("/v1/caja/servicio", { token }),
+	apiRequest<ProductoCaja[]>("/v1/almacen/producto", { token }),
+	apiRequest<VacunaCaja[]>("/v1/caja/vacuna", { token }),
+]);
+const respuestas = [servicios, productos, vacunas];
+if (respuestas.some((r) => r.status === 401)) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const fallo = respuestas.find((r) => !r.ok);
+
+// Las vacunas tienen su propio catálogo (con el costo de aplicación); aquí solo medicamentos e insumos.
+const vendibles = (productos.data ?? [])
+	.filter((p) => p.tipoProducto !== "Vacuna" && p.existencias > 0)
+	.map(({ claveProducto, nombre, tipoProducto, precio, existencias }) => ({
+		claveProducto,
+		nombre,
+		tipoProducto,
+		precio,
+		existencias,
+	}))
+	.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+---
+
+<LayoutRecepcion pagina="Caja">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Caja</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Cobra servicios, medicamentos, insumos y vacunas. Las citas se pagan desde la cuenta del paciente.
+				</p>
+			</div>
+			<PestanasCaja actual="venta" />
+		</header>
+
+		{
+			fallo ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{fallo.mensaje}
+				</div>
+			) : (
+				<Caja
+					client:load
+					servicios={servicios.data ?? []}
+					productos={vendibles}
+					vacunas={vacunas.data ?? []}
+				/>
+			)
+		}
+	</section>
+</LayoutRecepcion>

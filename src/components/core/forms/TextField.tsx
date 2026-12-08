@@ -10,6 +10,7 @@ export interface TextFieldProps
     extends BaseFieldProps,
         Omit<React.ComponentProps<typeof Input>, "name" | "className"> {
     icon?: TablerIcon
+    inputClassName?: string
 }
 
 export function TextField({
@@ -17,7 +18,9 @@ export function TextField({
                               label,
                               description,
                               className,
+                              hideLabel,
                               icon: Icon,
+                              inputClassName,
                               type = "text",
                               ...inputProps
                           }: TextFieldProps) {
@@ -30,7 +33,7 @@ export function TextField({
             control={control}
             render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid} className={className}>
-                    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                    <FieldLabel htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</FieldLabel>
                     <div className="relative">
                         {Icon && (
                             <Icon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
@@ -51,7 +54,7 @@ export function TextField({
                                 )
                             }
                             aria-invalid={fieldState.invalid}
-                            className={cn(Icon && "pl-9")}
+                            className={cn(Icon && "pl-9", inputClassName)}
                         />
                     </div>
                     {description && <FieldDescription>{description}</FieldDescription>}

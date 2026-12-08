@@ -1,0 +1,124 @@
+---
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import PestanasDoctores from "@/components/empleado/recepcion/PestanasDoctores.astro";
+import ResolverEmergencia from "@/components/empleado/recepcion/ResolverEmergencia";
+import { IconAlertTriangle } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { esDeHoy, type Emergencia } from "@/lib/doctores";
+
+const historial = Astro.url.searchParams.get("vista") === "historial";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+const [pendientes, todas] = await Promise.all([
+	apiRequest<Emergencia[]>("/v1/emergencia?soloPendientes=true", { token }),
+	historial ? apiRequest<Emergencia[]>("/v1/emergencia?soloPendientes=false", { token }) : null,
+]);
+if (pendientes.status === 401 || todas?.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+
+const res = todas ?? pendientes;
+// Las más recientes primero.
+const lista = [...(res.data ?? [])].sort((a, b) => b.fSolicitud.localeCompare(a.fSolicitud));
+const numPendientes = pendientes.ok ? (pendientes.data?.length ?? 0) : null;
+
+const dia = (f: string) => format(new Date(`${f}T00:00:00`), "EEEE d 'de' MMMM", { locale: es });
+const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
+const COLOR: Record<string, string> = {
+	Pendiente: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+	Aprobada: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+	Rechazada: "bg-muted text-muted-foreground",
+};
+const VISTAS = [
+	{ texto: "Pendientes", href: Astro.url.pathname, activa: !historial },
+	{ texto: "Historial", href: "?vista=historial", activa: historial },
+];
+---
+
+<LayoutRecepcion pagina="Emergencias">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Doctores</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Emergencias que notifican los doctores. Al aprobar una se cancelan sus citas de hoy.
+				</p>
+			</div>
+			<PestanasDoctores actual="emergencias" pendientes={numPendientes} />
+		</header>
+
+		<div class="flex w-max gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Vista">
+			{
+				VISTAS.map((v) => (
+					<a
+						href={v.href}
+						aria-current={v.activa ? "page" : undefined}
+						class:list={[
+							"rounded-md px-3 py-1 text-sm font-medium transition-colors",
+							v.activa ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
+						]}
+					>
+						{v.texto}
+					</a>
+				))
+			}
+		</div>
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : lista.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					{historial ? "Todavía no hay emergencias registradas." : "No hay emergencias por resolver."}
+				</p>
+			) : (
+				<ul class="divide-y rounded-lg border">
+					{lista.map((e) => {
+						const deHoy = esDeHoy(e.fecha);
+						return (
+							<li class="flex flex-wrap items-start gap-x-4 gap-y-3 p-4">
+								<div class="min-w-0 flex-1">
+									<p class="flex flex-wrap items-center gap-2 font-medium">
+										{e.nombreDoctor}
+										<span class:list={["rounded-full px-2 py-0.5 text-xs font-medium", COLOR[e.estado]]}>
+											{e.estado}
+										</span>
+										{e.estado === "Pendiente" && !deHoy && (
+											<span class="text-xs font-normal text-muted-foreground">
+												Ya pasó el día: solo puede rechazarse
+											</span>
+										)}
+									</p>
+									<p class="mt-0.5 text-sm text-muted-foreground first-letter:uppercase">
+										{deHoy ? "Hoy" : dia(e.fecha)} · Empleado {e.numeroEmpleado}
+									</p>
+									<p class="mt-2 text-sm whitespace-pre-line">{e.motivo}</p>
+									<p class="mt-2 text-xs text-muted-foreground">
+										Notificada el {momento(e.fSolicitud)}
+										{e.fResolucion && ` · Resuelta el ${momento(e.fResolucion)} por el empleado ${e.resolvio}`}
+									</p>
+								</div>
+								{e.estado === "Pendiente" && (
+									<ResolverEmergencia
+										client:load
+										idSolicitud={e.idSolicitud}
+										nombreDoctor={e.nombreDoctor}
+										dia={deHoy ? "hoy" : dia(e.fecha)}
+										deHoy={deHoy}
+									/>
+								)}
+							</li>
+						);
+					})}
+				</ul>
+			)
+		}
+	</section>
+</LayoutRecepcion>

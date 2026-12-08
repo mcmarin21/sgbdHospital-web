@@ -1,0 +1,175 @@
+---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import Pestanas from "@/components/empleado/recepcion/Pestanas.astro";
+import EntregarEstudio from "@/components/empleado/recepcion/EntregarEstudio";
+import { IconAlertTriangle, IconArchive, IconCircleCheck, IconClockHour4, IconPackage } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { Estudio } from "@/lib/recepcion";
+
+const VISTAS = {
+	listos: { estado: "R", texto: "Listos para entregar", icono: IconPackage },
+	pendientes: { estado: "P", texto: "Por realizar", icono: IconClockHour4 },
+	entregados: { estado: "E", texto: "Entregados", icono: IconCircleCheck },
+	destruidos: { estado: "D", texto: "Destruidos", icono: IconArchive },
+} as const;
+type Vista = keyof typeof VISTAS;
+
+const pedida = Astro.url.searchParams.get("vista") ?? "";
+const vista: Vista = pedida in VISTAS ? (pedida as Vista) : "listos";
+const curpBuscada = (Astro.url.searchParams.get("curp") ?? "").trim().toUpperCase().slice(0, 18);
+const curpValida = /^[A-Z0-9]{18}$/.test(curpBuscada);
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+const filtroCurp = curpValida ? `&curp=${curpBuscada}` : "";
+const [res, listos] = await Promise.all([
+	apiRequest<Estudio[]>(`/v1/estudio?estado=${VISTAS[vista].estado}${filtroCurp}`, { token }),
+	vista === "listos" ? null : apiRequest<Estudio[]>("/v1/estudio?estado=R", { token }),
+]);
+if (res.status === 401 || listos?.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+
+const estudios = [...(res.data ?? [])].sort((a, b) =>
+	vista === "listos"
+		? (a.fLimite ?? "").localeCompare(b.fLimite ?? "")
+		: b.fSolicitud.localeCompare(a.fSolicitud),
+);
+const numListos =
+	vista === "listos" && !curpValida ? estudios.length : listos?.ok ? (listos.data?.length ?? 0) : null;
+
+const hoy = format(new Date(), "yyyy-MM-dd");
+const fecha = (f: string) => format(new Date(f.length === 10 ? `${f}T00:00:00` : f), "d MMM yyyy", { locale: es });
+/** Las reglas del server: se recoge del día disponible al día límite. */
+function bloqueo(e: Estudio): string | null {
+	if (e.fDisponible && hoy < e.fDisponible) return `Se puede recoger a partir del ${fecha(e.fDisponible)}`;
+	if (e.fLimite && hoy > e.fLimite) return `El plazo venció el ${fecha(e.fLimite)}`;
+	return null;
+}
+const conVista = (v: Vista) => {
+	const u = new URLSearchParams();
+	if (v !== "listos") u.set("vista", v);
+	if (curpValida) u.set("curp", curpBuscada);
+	return u.size ? `?${u}` : Astro.url.pathname;
+};
+---
+
+<LayoutRecepcion pagina="Estudios">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Estudios</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Estudios cobrados en caja. Entrega los resultados dentro del periodo para recogerlos.
+				</p>
+			</div>
+			<Pestanas
+				etiqueta="Estado de los estudios"
+				pestanas={(Object.keys(VISTAS) as Vista[]).map((v) => ({
+					texto: VISTAS[v].texto,
+					href: conVista(v),
+					icono: VISTAS[v].icono,
+					activa: v === vista,
+					contador: v === "listos" ? numListos : null,
+					tituloContador: `${numListos} por entregar`,
+				}))}
+			/>
+		</header>
+
+		<FormularioFiltros
+			client:load
+			role="search"
+			className="max-w-xl flex-nowrap gap-2"
+			boton="Filtrar"
+			ocultos={{ ...(vista !== "listos" && { vista }) }}
+			campos={[
+				{
+					tipo: "texto",
+					name: "curp",
+					label: "Filtrar por CURP",
+					ocultarEtiqueta: true,
+					valor: curpBuscada,
+					icono: "buscar",
+					maxLength: 18,
+					placeholder: "Filtrar por CURP",
+					className: "w-auto flex-1", clave: true,
+				},
+			]}
+		/>
+		{
+			curpBuscada && !curpValida && (
+				<p class="text-sm text-destructive">La CURP tiene 18 caracteres; se muestran todos los estudios.</p>
+			)
+		}
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : estudios.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					{curpValida ? `No hay estudios de ${curpBuscada} en esta lista.` : "No hay estudios en esta lista."}
+				</p>
+			) : (
+				<ul class="divide-y rounded-lg border">
+					{estudios.map((e) => {
+						const motivo = vista === "listos" ? bloqueo(e) : null;
+						return (
+							<li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+								<div class="min-w-0 flex-1">
+									<p class="font-medium">{e.estudio}</p>
+									<p class="text-sm">
+										{e.pacienteRegistrado ? (
+											<a href={`/empleado/recepcion/pacientes/${e.curp}`} class="hover:underline">
+												{e.persona}
+											</a>
+										) : (
+											e.persona
+										)}
+										<span class="text-muted-foreground">
+											{" "}
+											· <span class="font-mono text-xs">{e.curp}</span>
+											{e.telefono && ` · ${e.telefono}`}
+										</span>
+									</p>
+									<p class="mt-1 text-xs text-muted-foreground">
+										Cobrado el {fecha(e.fSolicitud)}
+										{e.folio && (
+											<>
+												{" "}
+												(<a href={`/empleado/recepcion/caja/tiques/${e.folio}`} class="hover:underline">
+													folio {e.folio}
+												</a>)
+											</>
+										)}
+										{e.doctor && ` · realizó ${e.doctor}`}
+										{vista === "listos" && e.fDisponible && e.fLimite &&
+											` · recoger del ${fecha(e.fDisponible)} al ${fecha(e.fLimite)}`}
+										{e.fEntrega && ` · entregado el ${fecha(e.fEntrega)}`}
+										{e.fDestruccion && ` · destruido el ${fecha(e.fDestruccion)}`}
+									</p>
+									{motivo && <p class="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">{motivo}</p>}
+								</div>
+								{vista === "listos" && (
+									<EntregarEstudio
+										client:load
+										idEstudio={e.idEstudio}
+										estudio={e.estudio}
+										persona={e.persona}
+										bloqueo={motivo}
+									/>
+								)}
+							</li>
+						);
+					})}
+				</ul>
+			)
+		}
+	</section>
+</LayoutRecepcion>

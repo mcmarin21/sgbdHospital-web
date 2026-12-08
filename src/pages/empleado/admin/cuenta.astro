@@ -1,0 +1,17 @@
+---
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import MiCuenta from "@/components/empleado/MiCuenta.astro";
+import { AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { cargarCuenta } from "@/lib/cuentaServidor";
+
+const datos = await cargarCuenta(Astro.cookies.get(AUTH_COOKIE)?.value);
+if (datos.sesionVencida) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+---
+
+<LayoutAdmin pagina="Mi cuenta">
+	<MiCuenta datos={datos} />
+</LayoutAdmin>

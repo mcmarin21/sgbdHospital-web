@@ -1,0 +1,19 @@
+---
+import { IconReceipt, IconShoppingCart } from "@tabler/icons-react";
+import Pestanas from "@/components/empleado/recepcion/Pestanas.astro";
+
+interface Props {
+	actual: "venta" | "tiques";
+}
+
+const { actual } = Astro.props;
+const BASE = "/empleado/recepcion/caja";
+---
+
+<Pestanas
+	etiqueta="Caja"
+	pestanas={[
+		{ texto: "Nueva venta", href: BASE, icono: IconShoppingCart, activa: actual === "venta" },
+		{ texto: "Tiques", href: `${BASE}/tiques`, icono: IconReceipt, activa: actual === "tiques" },
+	]}
+/>

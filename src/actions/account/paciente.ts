@@ -5,6 +5,7 @@ import type {
 	SignupApiResponse,
 } from "@/lib/submit-form";
 import { loginPaciente } from "@/schemas/account/LoginPaciente";
+import { curpDelToken } from "@/lib/api";
 import { registroPaciente } from "@/schemas/account/RegistroPaciente";
 
 const API_URL = import.meta.env.API_URL ?? "http://localhost:8080";
@@ -104,7 +105,8 @@ export const paciente = {
 				maxAge: 60 * 60 * 24 * 7, // 7 days
 			});
 
-			ctx.cookies.set("curp", res.data.curp, {
+			// El server solo regresa el token; la CURP sale de él (o de lo que escribió el paciente).
+			ctx.cookies.set("curp", res.data.curp ?? curpDelToken(res.data.token) ?? input.curp.toUpperCase(), {
 				httpOnly: true,
 				sameSite: "lax",
 				path: "/",

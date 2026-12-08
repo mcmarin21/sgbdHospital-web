@@ -1,0 +1,164 @@
+---
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import PestanasAlmacen from "@/components/empleado/recepcion/almacen/PestanasAlmacen.astro";
+import ProductoFormulario from "@/components/empleado/recepcion/almacen/ProductoFormulario";
+import PedirSurtido from "@/components/empleado/recepcion/almacen/PedirSurtido";
+import BajaLote from "@/components/empleado/recepcion/almacen/BajaLote";
+import { buttonVariants } from "@/components/core/ui/button";
+import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { pesos } from "@/lib/caja";
+import { LIMITE_SURTIDO, type Lote, type Producto } from "@/lib/almacen";
+
+const clave = Number(Astro.params.clave);
+if (!Number.isInteger(clave) || clave <= 0) return Astro.redirect("/empleado/recepcion/almacen");
+
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const [res, lotesRes] = await Promise.all([
+	apiRequest<Producto>(`/v1/almacen/producto/${clave}`, { token }),
+	apiRequest<Lote[]>(`/v1/almacen/producto/${clave}/lote`, { token }),
+]);
+if (res.status === 401 || lotesRes.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const p = res.data;
+// Con piezas primero, y de las que caducan antes a las que caducan después.
+const lotes = [...(lotesRes.data ?? [])].sort(
+	(a, b) =>
+		Number(b.existencias > 0) - Number(a.existencias > 0) ||
+		(a.fCaducidad ?? "9999").localeCompare(b.fCaducidad ?? "9999"),
+);
+const bloqueoSurtido = !p
+	? null
+	: p.idSolicitudPendiente
+		? `Ya hay una solicitud pendiente de ${p.cantidadSolicitada} piezas`
+		: p.existencias > LIMITE_SURTIDO
+			? `Se pide surtido con ${LIMITE_SURTIDO} piezas o menos`
+			: null;
+const fecha = (f: string) => format(new Date(f.length === 10 ? `${f}T00:00:00` : f), "d MMM yyyy", { locale: es });
+---
+
+<LayoutRecepcion pagina={p?.nombre ?? "Producto"}>
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<PestanasAlmacen actual="inventario" />
+		<a href="/empleado/recepcion/almacen" class={buttonVariants({ variant: "ghost", size: "sm", className: "w-max" })}>
+			<IconArrowLeft />
+			Inventario
+		</a>
+
+		{
+			!p ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.status === 404 || res.status === 422 ? `No existe el producto ${clave}.` : res.mensaje}
+				</div>
+			) : (
+				<>
+					<header class="flex flex-wrap items-start justify-between gap-3">
+						<div>
+							<h1 class="text-2xl font-bold tracking-tight">{p.nombre}</h1>
+							<p class="mt-1 text-sm text-muted-foreground">
+								Clave {p.claveProducto} · {p.tipoProducto} · {p.fabricante} · {pesos(p.precio)}
+							</p>
+						</div>
+						<div class="flex gap-2">
+							<ProductoFormulario client:load producto={p} />
+							<PedirSurtido
+								client:load
+								claveProducto={p.claveProducto}
+								nombre={p.nombre}
+								existencias={p.existencias}
+								bloqueo={bloqueoSurtido}
+							/>
+						</div>
+					</header>
+
+					<dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+						<div class="rounded-lg border p-3">
+							<dt class="text-xs text-muted-foreground">Existencias</dt>
+							<dd class:list={["text-2xl font-bold tabular-nums", p.alertaSurtido && "text-destructive"]}>
+								{p.existencias}
+							</dd>
+						</div>
+						<div class="rounded-lg border p-3">
+							<dt class="text-xs text-muted-foreground">Surtido</dt>
+							<dd class="text-sm font-medium">
+								{p.idSolicitudPendiente ? (
+									<a href="/empleado/recepcion/almacen/surtido" class="hover:underline">
+										{p.cantidadSolicitada} piezas pedidas
+									</a>
+								) : p.alertaSurtido ? (
+									<span class="text-destructive">Hay que pedirlo</span>
+								) : (
+									"Suficiente"
+								)}
+							</dd>
+						</div>
+						<div class="rounded-lg border p-3">
+							<dt class="text-xs text-muted-foreground">Piezas caducadas</dt>
+							<dd class:list={["text-2xl font-bold tabular-nums", p.piezasCaducadas > 0 && "text-amber-700 dark:text-amber-400"]}>
+								{p.piezasCaducadas}
+							</dd>
+						</div>
+					</dl>
+
+					<h2 class="text-lg font-semibold">Lotes</h2>
+					{!lotesRes.ok ? (
+						<p class="text-sm text-destructive">{lotesRes.mensaje}</p>
+					) : lotes.length === 0 ? (
+						<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+							Todavía no se ha recibido ningún lote.
+						</p>
+					) : (
+						<div class="overflow-x-auto rounded-lg border">
+							<table class="w-full text-sm">
+								<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+									<tr>
+										<th class="p-3 font-medium">Lote</th>
+										<th class="p-3 font-medium">Caducidad</th>
+										<th class="p-3 font-medium">Recibido</th>
+										<th class="p-3 text-right font-medium">Piezas</th>
+										<th class="p-3"><span class="sr-only">Acciones</span></th>
+									</tr>
+								</thead>
+								<tbody class="divide-y">
+									{lotes.map((l) => (
+										<tr class:list={[l.existencias === 0 && "text-muted-foreground"]}>
+											<td class="p-3 font-mono">{l.lote}</td>
+											<td class="p-3">
+												{l.fCaducidad ? fecha(l.fCaducidad) : "Sin caducidad"}
+												{l.caducado && (
+													<span class="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+														Caducado
+													</span>
+												)}
+											</td>
+											<td class="p-3">{fecha(l.fRecepcion)}</td>
+											<td class="p-3 text-right tabular-nums">{l.existencias}</td>
+											<td class="p-3 text-right">
+												{l.existencias > 0 && (
+													<BajaLote
+														client:visible
+														idLote={l.idLote}
+														lote={l.lote}
+														producto={p.nombre}
+														existencias={l.existencias}
+														caducado={l.caducado}
+													/>
+												)}
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					)}
+				</>
+			)
+		}
+	</section>
+</LayoutRecepcion>

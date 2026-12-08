@@ -30,6 +30,19 @@ export const ESTADO = {
 	NO_ACUDIO: "No acudió",
 } as const;
 
+/** Todos los estatus de una cita, como los nombra el server (para filtrar). */
+export const ESTATUS_CITA = [
+	"Pago pendiente",
+	"Pagada",
+	"En atención",
+	"Atendida",
+	"No acudió",
+	"Cancelada por falta de pago",
+	"Cancelada sin pago",
+	"Cancelada por paciente",
+	"Cancelada Doctor",
+] as const;
+
 const HORA = 60 * 60 * 1000;
 
 export function puedePagar(cita: CitaPaciente, ahora = new Date()): boolean {

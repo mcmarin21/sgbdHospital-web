@@ -1,0 +1,95 @@
+---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
+import { IconAlertTriangle, IconChevronRight } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import type { ApiResult } from "@/lib/api";
+import { edad, type PacienteResumen } from "@/lib/recepcion";
+
+interface Props {
+	/** Texto buscado ("" si no se ha buscado). */
+	q: string;
+	/** Resultado de GET /v1/paciente?busqueda=…; null si no se buscó. */
+	res: ApiResult<PacienteResumen[]> | null;
+	/** Ruta de la ficha; se le agrega la CURP. */
+	base: string;
+	descripcion: string;
+}
+
+const { q, res, base, descripcion } = Astro.props;
+const pacientes = res?.data ?? [];
+const fecha = (f: string) => format(new Date(`${f}T00:00:00`), "d MMM yyyy", { locale: es });
+---
+
+<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+	<header>
+		<h1 class="text-2xl font-bold tracking-tight">Pacientes</h1>
+		<p class="mt-1 text-sm text-muted-foreground">{descripcion}</p>
+	</header>
+
+	<FormularioFiltros
+		client:load
+		role="search"
+		className="max-w-xl flex-nowrap gap-2"
+		boton="Buscar"
+		campos={[
+			{
+				tipo: "texto",
+				name: "q",
+				label: "Buscar paciente",
+				ocultarEtiqueta: true,
+				valor: q,
+				icono: "buscar",
+				maxLength: 60,
+				placeholder: "Ej. María González o GOLM900515…",
+				className: "w-auto flex-1", autoFocus: true,
+			},
+		]}
+	/>
+
+	{
+		!res ? null : !res.ok ? (
+			<div class="flex items-center gap-2 text-sm text-destructive">
+				<IconAlertTriangle className="size-4" />
+				{res.mensaje}
+			</div>
+		) : pacientes.length === 0 ? (
+			<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+				No hay pacientes que coincidan con “{q}”.
+			</p>
+		) : (
+			<>
+				<p class="text-xs text-muted-foreground">
+					{pacientes.length} {pacientes.length === 1 ? "resultado" : "resultados"}
+				</p>
+				<ul class="divide-y rounded-lg border">
+					{pacientes.map((p) => (
+						<li>
+							<a
+								href={`${base}/${p.curp}`}
+								class="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 transition-colors hover:bg-muted/50"
+							>
+								<div class="min-w-0 flex-1">
+									<p class="flex flex-wrap items-center gap-2 font-medium">
+										{p.nombreCompleto}
+										{p.fBaja && (
+											<span class="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+												Dado de baja
+											</span>
+										)}
+									</p>
+									<p class="text-xs text-muted-foreground">{p.curp}</p>
+								</div>
+								<div class="text-sm text-muted-foreground sm:w-48">
+									{fecha(p.fNac)} · {edad(p.fNac)} años
+								</div>
+								<div class="text-sm text-muted-foreground sm:w-32">{p.telefono}</div>
+								<IconChevronRight className="hidden size-4 text-muted-foreground sm:block" />
+							</a>
+						</li>
+					))}
+				</ul>
+			</>
+		)
+	}
+</section>

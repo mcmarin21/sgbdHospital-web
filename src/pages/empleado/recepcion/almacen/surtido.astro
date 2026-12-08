@@ -1,0 +1,113 @@
+---
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import PestanasAlmacen from "@/components/empleado/recepcion/almacen/PestanasAlmacen.astro";
+import AccionesSurtido from "@/components/empleado/recepcion/almacen/AccionesSurtido";
+import { IconAlertTriangle } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { pideCaducidad, type Producto, type Surtido } from "@/lib/almacen";
+
+const historial = Astro.url.searchParams.get("vista") === "historial";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const [res, productos] = await Promise.all([
+	apiRequest<Surtido[]>(`/v1/almacen/surtido${historial ? "" : "?estado=P"}`, { token }),
+	// El tipo de producto dice si el lote debe traer caducidad.
+	historial ? null : apiRequest<Producto[]>("/v1/almacen/producto", { token }),
+]);
+if (res.status === 401 || productos?.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const tipoDe = new Map((productos?.data ?? []).map((p) => [p.claveProducto, p.tipoProducto]));
+const surtidos = [...(res.data ?? [])].sort((a, b) => b.fSolicitud.localeCompare(a.fSolicitud));
+const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
+const COLOR: Record<string, string> = {
+	Pendiente: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+	Recibida: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+	Cancelada: "bg-muted text-muted-foreground",
+};
+const VISTAS = [
+	{ texto: "Por recibir", href: Astro.url.pathname, activa: !historial },
+	{ texto: "Historial", href: "?vista=historial", activa: historial },
+];
+---
+
+<LayoutRecepcion pagina="Surtido">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Almacén</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Solicitudes de surtido. Al recibir, verifica el producto, la cantidad y la caducidad antes de registrarlo.
+				</p>
+			</div>
+			<PestanasAlmacen actual="surtido" />
+		</header>
+
+		<div class="flex w-max gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Vista">
+			{
+				VISTAS.map((v) => (
+					<a
+						href={v.href}
+						aria-current={v.activa ? "page" : undefined}
+						class:list={[
+							"rounded-md px-3 py-1 text-sm font-medium transition-colors",
+							v.activa ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
+						]}
+					>
+						{v.texto}
+					</a>
+				))
+			}
+		</div>
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : surtidos.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					{historial ? "Todavía no hay solicitudes de surtido." : "No hay surtidos por recibir."}
+				</p>
+			) : (
+				<ul class="divide-y rounded-lg border">
+					{surtidos.map((s) => (
+						<li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+							<div class="min-w-0 flex-1">
+								<p class="flex flex-wrap items-center gap-2 font-medium">
+									<a href={`/empleado/recepcion/almacen/${s.claveProducto}`} class="hover:underline">
+										{s.producto}
+									</a>
+									<span class="text-muted-foreground tabular-nums">× {s.cantidad}</span>
+									{historial && (
+										<span class:list={["rounded-full px-2 py-0.5 text-xs font-medium", COLOR[s.estado]]}>
+											{s.estado}
+										</span>
+									)}
+								</p>
+								<p class="mt-0.5 text-xs text-muted-foreground">
+									Pedido el {momento(s.fSolicitud)} por {s.solicitadoPor}
+									{s.fRecepcion && ` · recibido el ${momento(s.fRecepcion)} por ${s.recibidoPor}`}
+									{s.lote && ` · lote ${s.lote}`}
+								</p>
+							</div>
+							{s.estado === "Pendiente" && !historial && (
+								<AccionesSurtido
+									client:load
+									idSolicitud={s.idSolicitud}
+									producto={s.producto}
+									cantidad={s.cantidad}
+									pideCaducidad={pideCaducidad(tipoDe.get(s.claveProducto) ?? "Medicamento")}
+								/>
+							)}
+						</li>
+					))}
+				</ul>
+			)
+		}
+	</section>
+</LayoutRecepcion>

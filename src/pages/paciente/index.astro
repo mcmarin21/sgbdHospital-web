@@ -1,13 +1,14 @@
 ---
 import LogoutButton from "@/components/account/LogoutButton";
 import CommonHead from "@/layouts/core/CommonHead.astro";
-import { IconCalendarCheck } from "@tabler/icons-react";
+import { IconCalendarCheck, IconAlertTriangle } from "@tabler/icons-react";
 import Footer from "@/models/core/Footer.astro";
 import CitaPrevisualizacion from "@/components/citas/CitaPrevisualizacion.astro";
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import { buttonVariants } from "@/components/core/ui/button";
 import Header from "@/models/paciente/header.astro";
 import { apiRequest, AUTH_COOKIE, curpDelToken } from "@/lib/api";
-import type { CitaPaciente } from "@/lib/citas";
+import { ESTATUS_CITA, type CitaPaciente } from "@/lib/citas";
 import { format } from "date-fns";
 
 // Obtener token y CURP del usuario
@@ -19,10 +20,28 @@ if (!token || !curp) {
 	return Astro.redirect("/account/login");
 }
 
+// Filtros (RF del paciente: consultar sus citas por fecha y estatus). Lo que no sea válido se ignora.
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const leerFecha = (k: string) => {
+	const v = Astro.url.searchParams.get(k) ?? "";
+	return FECHA.test(v) ? v : "";
+};
+const desde = leerFecha("desde");
+const hasta = leerFecha("hasta");
+const estadoParam = Astro.url.searchParams.get("estado") ?? "";
+const estado = (ESTATUS_CITA as readonly string[]).includes(estadoParam) ? estadoParam : "";
+const filtrando = Boolean(desde || hasta || estado);
+
+const query = new URLSearchParams();
+if (desde) query.set("desde", desde);
+if (hasta) query.set("hasta", hasta);
+if (estado) query.set("estado", estado);
+
 // Obtener citas del servidor
-const res = await apiRequest<CitaPaciente[]>(`/v1/paciente/${curp}/cita`, {
+const res = await apiRequest<CitaPaciente[]>(`/v1/paciente/${curp}/cita${filtrando ? `?${query}` : ""}`, {
 	token,
 });
+const sinCitas = filtrando ? "No hay citas con estos filtros." : "No tienes citas aquí.";
 
 if (res.status === 401 || res.status === 403) {
 	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
@@ -73,12 +92,43 @@ if (res.ok && res.data) {
 				</a>
 			</section>
 
+			<!-- Filtros por fecha y estatus -->
+			<FormularioFiltros
+				client:load
+				className="rounded-xl border bg-card p-4 shadow-sm"
+				boton="Filtrar"
+				botonIcono="filtro"
+				botonVariante="outline"
+				campos={[
+					{ tipo: "fecha", name: "desde", label: "Desde", valor: desde, antesDe: "hasta" },
+					{ tipo: "fecha", name: "hasta", label: "Hasta", valor: hasta, despuesDe: "desde" },
+					{
+						tipo: "select",
+						name: "estado",
+						label: "Estatus",
+						valor: estado,
+						todos: "Todos",
+						opciones: ESTATUS_CITA.map((e) => ({ label: e, value: e })),
+						className: "w-56",
+					},
+				]}
+				enlaces={filtrando ? [{ texto: "Quitar filtros", href: "/paciente", icono: "quitar" }] : []}
+			/>
+
+			{!res.ok && (
+				<p class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</p>
+			)}
+
 			<!-- Sección: Citas por pagar -->
 			<section class="rounded-xl border bg-card p-6 shadow-sm">
 				<header class="flex flex-row justify-between items-center mb-4">
 					<h2 class="text-xl font-semibold">Citas por pagar</h2>
 				</header>
 				<main class="flex flex-col gap-2">
+					{citasPorPagar.length === 0 && res.ok && <p class="text-sm text-muted-foreground">{sinCitas}</p>}
 					{citasPorPagar.map((cita) => (
 						<CitaPrevisualizacion
 							id={cita.idCita}
@@ -100,6 +150,7 @@ if (res.ok && res.data) {
 					<h2 class="text-xl font-semibold">Citas próximas</h2>
 				</header>
 				<main class="flex flex-col gap-2">
+					{citasProximas.length === 0 && res.ok && <p class="text-sm text-muted-foreground">{sinCitas}</p>}
 					{citasProximas.map((cita) => (
 						<CitaPrevisualizacion
 							id={cita.idCita}
@@ -121,6 +172,7 @@ if (res.ok && res.data) {
 					<h2 class="text-xl font-semibold">Citas pasadas</h2>
 				</header>
 				<main class="flex flex-col gap-2">
+					{citasPasadas.length === 0 && res.ok && <p class="text-sm text-muted-foreground">{sinCitas}</p>}
 					{citasPasadas.map((cita) => (
 						<CitaPrevisualizacion
 							id={cita.idCita}

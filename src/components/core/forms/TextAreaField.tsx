@@ -14,6 +14,7 @@ export function TextareaField({
                                   label,
                                   description,
                                   className,
+                                  hideLabel,
                                   ...textareaProps
                               }: TextareaFieldProps) {
     const { control } = useFormContext()
@@ -25,7 +26,7 @@ export function TextareaField({
             control={control}
             render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid} className={className}>
-                    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                    <FieldLabel htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</FieldLabel>
                     <Textarea
                         {...textareaProps}
                         {...field}

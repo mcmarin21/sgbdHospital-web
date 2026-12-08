@@ -1,5 +1,6 @@
 ---
-import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
+import LayoutDoctor from "@/components/empleado/doctor/LayoutDoctor.astro";
 import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
 import { buttonVariants } from "@/components/core/ui/button";
 import { IconAlertTriangle, IconChevronLeft, IconChevronRight, IconStethoscope } from "@tabler/icons-react";
@@ -27,7 +28,7 @@ const enlaceDia = (d: Date) => `/empleado/doctor?fecha=${fechaIso(d)}`;
 const titulo = fecha === hoy ? "Hoy" : format(dia, "EEEE d 'de' MMMM", { locale: es });
 ---
 
-<SeccionEmpleado titulo="Doctor">
+<LayoutDoctor>
 	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
 		<header class="flex flex-wrap items-end justify-between gap-3">
 			<div>
@@ -41,16 +42,11 @@ const titulo = fecha === hoy ? "Hoy" : format(dia, "EEEE d 'de' MMMM", { locale:
 				<a href={enlaceDia(addDays(dia, -1))} class={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Día anterior">
 					<IconChevronLeft />
 				</a>
-				<form method="get" class="flex items-center gap-2">
-					<input
-						type="date"
-						name="fecha"
-						value={fecha}
-						aria-label="Fecha"
-						class="h-8 rounded-lg border bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-						onchange="this.form.submit()"
-					/>
-				</form>
+				<FormularioFiltros
+					client:load
+					autoEnviar
+					campos={[{ tipo: "fecha", name: "fecha", label: "Fecha", ocultarEtiqueta: true, valor: fecha, placeholder: "Elegir día" }]}
+				/>
 				<a href={enlaceDia(addDays(dia, 1))} class={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Día siguiente">
 					<IconChevronRight />
 				</a>
@@ -96,4 +92,4 @@ const titulo = fecha === hoy ? "Hoy" : format(dia, "EEEE d 'de' MMMM", { locale:
 			)
 		}
 	</section>
-</SeccionEmpleado>
+</LayoutDoctor>

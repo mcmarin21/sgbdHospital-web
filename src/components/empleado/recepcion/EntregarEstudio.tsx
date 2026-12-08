@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { actions } from "astro:actions";
 import { toast } from "sonner";
-import { IconCalendarX, IconLoader2 } from "@tabler/icons-react";
+import { IconLoader2, IconPackageExport } from "@tabler/icons-react";
 import { Button } from "@/components/core/ui/button";
 import {
 	AlertDialog,
@@ -15,35 +15,35 @@ import {
 } from "@/components/core/ui/alert-dialog";
 
 interface Props {
-	idCita: number;
-	curp: string;
-	/** "Dr. … · lunes 7 de diciembre, 10:00", para confirmar que es la cita correcta. */
-	resumen: string;
-	pagada: boolean;
+	idEstudio: number;
+	estudio: string;
+	persona: string;
+	/** Por qué todavía no o ya no se puede entregar; null si se puede. */
+	bloqueo: string | null;
 }
 
-/** Cancela una cita en representación del doctor (estatus "Cancelada Doctor"). */
-export default function CancelarPorDoctor({ idCita, curp, resumen, pagada }: Props) {
+/** Registra que la persona recogió los resultados del estudio. */
+export default function EntregarEstudio({ idEstudio, estudio, persona, bloqueo }: Props) {
 	const [abierta, setAbierta] = useState(false);
 	const [enviando, setEnviando] = useState(false);
 
 	async function confirmar() {
 		setEnviando(true);
-		const { data, error } = await actions.atencion.cancelarPorDoctor({ idCita, curp });
+		const { data, error } = await actions.estudios.entregar({ idEstudio });
 		if (error || !data || data.error) {
 			setEnviando(false);
-			toast.error(error?.message ?? data?.mensaje ?? "No se pudo cancelar la cita.");
+			toast.error(error?.message ?? data?.mensaje ?? "No se pudo registrar la entrega.");
 			return;
 		}
-		toast.success("Cita cancelada en nombre del doctor");
+		toast.success("Resultados entregados");
 		setTimeout(() => window.location.reload(), 1000);
 	}
 
 	return (
 		<>
-			<Button variant="outline" size="sm" onClick={() => setAbierta(true)}>
-				<IconCalendarX />
-				Cancelar por el doctor
+			<Button size="sm" onClick={() => setAbierta(true)} disabled={!!bloqueo} title={bloqueo ?? undefined}>
+				<IconPackageExport />
+				Entregar
 			</Button>
 			<AlertDialog
 				open={abierta}
@@ -53,19 +53,17 @@ export default function CancelarPorDoctor({ idCita, curp, resumen, pagada }: Pro
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>¿Cancelar en nombre del doctor?</AlertDialogTitle>
+						<AlertDialogTitle>¿Entregar resultados?</AlertDialogTitle>
 						<AlertDialogDescription>
-							{resumen}. La cita quedará como “Cancelada Doctor”
-							{pagada
-								? " y se reembolsará el 100 % del pago al paciente."
-								: "; como no está pagada, no hay reembolso."}
+							{estudio} de {persona}. Revisa la identificación de quien recoge; el estudio quedará como
+							“Entregado”.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel disabled={enviando}>Volver</AlertDialogCancel>
-						<AlertDialogAction variant="destructive" disabled={enviando} onClick={confirmar}>
+						<AlertDialogAction disabled={enviando} onClick={confirmar}>
 							{enviando && <IconLoader2 className="animate-spin" />}
-							Cancelar cita
+							Entregar
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

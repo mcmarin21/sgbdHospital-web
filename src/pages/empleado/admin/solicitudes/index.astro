@@ -1,0 +1,110 @@
+---
+import LayoutAdmin from "@/components/empleado/admin/LayoutAdmin.astro";
+import PestanasSolicitudes from "@/components/empleado/admin/PestanasSolicitudes.astro";
+import InterruptorResueltas from "@/components/empleado/admin/InterruptorResueltas.astro";
+import ResolverSolicitud from "@/components/empleado/admin/ResolverSolicitud";
+import { IconAlertTriangle } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { CAMPOS, valorSolicitud } from "@/lib/cuenta";
+import { cargarCatalogos } from "@/lib/cuentaServidor";
+import { COLOR_ESTADO, type SolicitudCambioAdmin, type VacacionesAdmin } from "@/lib/admin";
+
+const todas = Astro.url.searchParams.get("todas") === "1";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const [res, pendientesVac, catalogos] = await Promise.all([
+	apiRequest<SolicitudCambioAdmin[]>(`/v1/admin/solicitud-cambio?soloPendientes=${!todas}`, { token }),
+	apiRequest<VacacionesAdmin[]>("/v1/admin/vacaciones?soloPendientes=true", { token }),
+	cargarCatalogos(token),
+]);
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+// Pendientes primero (las más viejas arriba: se atienden en orden); luego las resueltas, recientes arriba.
+const solicitudes = [...(res.data ?? [])].sort((a, b) =>
+	a.estado === "Pendiente" && b.estado === "Pendiente"
+		? a.fSolicitud.localeCompare(b.fSolicitud)
+		: a.estado === "Pendiente"
+			? -1
+			: b.estado === "Pendiente"
+				? 1
+				: (b.fResolucion ?? "").localeCompare(a.fResolucion ?? ""),
+);
+const pendientes = solicitudes.filter((s) => s.estado === "Pendiente").length;
+const valor = (s: SolicitudCambioAdmin) =>
+	valorSolicitud(s.campo, s.valorNuevo, catalogos.especialidades, catalogos.consultorios);
+const momento = (f: string) => format(new Date(f), "d MMM yyyy, HH:mm", { locale: es });
+---
+
+<LayoutAdmin pagina="Solicitudes">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Solicitudes</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Cambios de datos y de turno que piden doctores y recepcionistas. Cada dato es una solicitud.
+				</p>
+			</div>
+			<PestanasSolicitudes
+				actual="cambios"
+				cambios={pendientes}
+				vacaciones={pendientesVac.ok ? (pendientesVac.data?.length ?? 0) : null}
+			/>
+		</header>
+		<InterruptorResueltas todas={todas} />
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : solicitudes.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					{todas ? "No hay solicitudes de cambio." : "No hay solicitudes de cambio pendientes."}
+				</p>
+			) : (
+				<ul class="divide-y rounded-lg border">
+					{solicitudes.map((s) => (
+						<li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+							<div class="min-w-0 flex-1">
+								<p class="text-sm">
+									<a href={`/empleado/admin/empleado/${s.numeroEmpleado}`} class="font-medium hover:underline">
+										{s.nombreEmpleado}
+									</a>
+									<span class="text-muted-foreground"> · No. {s.numeroEmpleado}</span>
+								</p>
+								<p class="text-sm">
+									<span class="text-muted-foreground">{CAMPOS[s.campo] ?? s.campo} →</span>{" "}
+									<span class:list={["font-medium", s.campo === "curp" && "font-mono"]}>{valor(s)}</span>
+								</p>
+								<p class="text-xs text-muted-foreground">
+									Enviada el {momento(s.fSolicitud)}
+									{s.fResolucion && ` · resuelta el ${momento(s.fResolucion)}`}
+									{s.resolvio != null && ` por el empleado ${s.resolvio}`}
+								</p>
+							</div>
+							{s.estado === "Pendiente" ? (
+								<ResolverSolicitud
+									client:visible
+									tipo="cambio"
+									idSolicitud={s.idSolicitud}
+									campo={s.campo}
+									nombreEmpleado={s.nombreEmpleado}
+									resumen={`${s.nombreEmpleado}: ${CAMPOS[s.campo] ?? s.campo} → ${valor(s)}`}
+								/>
+							) : (
+								<span class:list={["rounded-full px-2 py-0.5 text-xs font-medium", COLOR_ESTADO[s.estado]]}>
+									{s.estado}
+								</span>
+							)}
+						</li>
+					))}
+				</ul>
+			)
+		}
+	</section>
+</LayoutAdmin>

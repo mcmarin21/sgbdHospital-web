@@ -1,0 +1,153 @@
+---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import PestanasDoctores from "@/components/empleado/recepcion/PestanasDoctores.astro";
+import { IconAlertTriangle } from "@tabler/icons-react";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import type { Doctor, Emergencia } from "@/lib/doctores";
+
+const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 60);
+const conBajas = Astro.url.searchParams.get("bajas") === "1";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+const [res, pendientes] = await Promise.all([
+	apiRequest<Doctor[]>(`/v1/doctor?soloActivos=${!conBajas}`, { token }),
+	apiRequest<Emergencia[]>("/v1/emergencia?soloPendientes=true", { token }),
+]);
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+
+// La lista es corta: se filtra aquí por nombre, especialidad o cédula, sin distinguir acentos.
+const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const palabras = normalizar(q).split(/\s+/).filter(Boolean);
+const doctores = (res.data ?? [])
+	.filter((d) => {
+		const texto = normalizar(`${d.nombreCompleto} ${d.especialidad} ${d.cedulaProfesional}`);
+		return palabras.every((p) => texto.includes(p));
+	})
+	.sort((a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto, "es"));
+
+const conParams = (params: Record<string, string>) => {
+	const u = new URLSearchParams(params);
+	for (const [k, v] of [...u]) if (!v) u.delete(k);
+	return u.size ? `?${u}` : Astro.url.pathname;
+};
+const hrefBajas = conParams({ q, bajas: conBajas ? "" : "1" });
+---
+
+<LayoutRecepcion pagina="Doctores">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight">Doctores</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Dónde atiende cada doctor y en qué turno.
+				</p>
+			</div>
+			<PestanasDoctores actual="doctores" pendientes={pendientes.ok ? (pendientes.data?.length ?? 0) : null} />
+		</header>
+
+		<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+			<FormularioFiltros
+				client:load
+				role="search"
+				className="max-w-xl flex-1 flex-nowrap gap-2"
+				boton="Buscar"
+				ocultos={{ ...(conBajas && { bajas: "1" }) }}
+				campos={[
+					{
+						tipo: "texto",
+						name: "q",
+						label: "Buscar doctor",
+						ocultarEtiqueta: true,
+						valor: q,
+						icono: "buscar",
+						maxLength: 60,
+						placeholder: "Nombre, especialidad o cédula",
+						className: "w-auto flex-1",
+					},
+				]}
+			/>
+
+			<a
+				href={hrefBajas}
+				role="switch"
+				aria-checked={conBajas ? "true" : "false"}
+				class="group inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+			>
+				<span
+					class:list={[
+						"relative inline-flex h-[18.4px] w-8 shrink-0 items-center rounded-full transition-colors",
+						conBajas ? "bg-primary" : "bg-input",
+					]}
+				>
+					<span
+						class:list={[
+							"block size-4 rounded-full bg-background transition-transform",
+							conBajas ? "translate-x-[calc(100%-2px)]" : "translate-x-px",
+						]}
+					></span>
+				</span>
+				Incluir dados de baja
+			</a>
+		</div>
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : doctores.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					{q ? `No hay doctores que coincidan con “${q}”.` : "No hay doctores registrados."}
+				</p>
+			) : (
+				<>
+					<p class="text-xs text-muted-foreground">
+						{doctores.length} {doctores.length === 1 ? "doctor" : "doctores"}
+					</p>
+					<div class="overflow-x-auto rounded-lg border">
+						<table class="w-full text-sm">
+							<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+								<tr>
+									<th class="p-3 font-medium">Doctor</th>
+									<th class="p-3 font-medium">Especialidad</th>
+									<th class="p-3 font-medium">Consultorio</th>
+									<th class="p-3 font-medium">Turno</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y">
+								{doctores.map((d) => (
+									<tr class:list={[!d.activo && "text-muted-foreground"]}>
+										<td class="p-3">
+											<p class="flex flex-wrap items-center gap-2 font-medium">
+												{d.nombreCompleto}
+												{!d.activo && (
+													<span class="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+														Dado de baja
+													</span>
+												)}
+											</p>
+											<p class="text-xs text-muted-foreground">
+												Cédula {d.cedulaProfesional} · Empleado {d.numeroEmpleado}
+											</p>
+										</td>
+										<td class="p-3">{d.especialidad}</td>
+										<td class="p-3 whitespace-nowrap">
+											{d.consultorio != null ? `${d.consultorio} (piso ${d.piso})` : "—"}
+										</td>
+										<td class="p-3">{d.turno ?? "—"}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</>
+			)
+		}
+	</section>
+</LayoutRecepcion>

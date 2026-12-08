@@ -1,0 +1,105 @@
+---
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import PestanasCaja from "@/components/empleado/recepcion/PestanasCaja.astro";
+import { buttonVariants } from "@/components/core/ui/button";
+import { IconAlertTriangle, IconArrowLeft, IconPrinter } from "@tabler/icons-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { pesos, type Tique } from "@/lib/caja";
+
+const folio = Number(Astro.params.folio);
+if (!Number.isInteger(folio) || folio <= 0) return Astro.redirect("/empleado/recepcion/caja/tiques");
+
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const res = await apiRequest<Tique>(`/v1/caja/tique/${folio}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+const t = res.data;
+const c = t?.cliente;
+const nombreCliente = c ? [c.nombre, c.apePat, c.apeMat].filter(Boolean).join(" ") : "";
+---
+
+<LayoutRecepcion pagina={`Tique ${folio}`}>
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm print:border-0 print:shadow-none">
+		<div class="flex flex-col gap-4 print:hidden">
+			<PestanasCaja actual="tiques" />
+			<div class="flex flex-wrap gap-2">
+				<a href="/empleado/recepcion/caja/tiques" class={buttonVariants({ variant: "ghost", size: "sm" })}>
+					<IconArrowLeft />
+					Tiques
+				</a>
+				{t && (
+					<button type="button" onclick="window.print()" class={buttonVariants({ variant: "outline", size: "sm" })}>
+						<IconPrinter />
+						Imprimir
+					</button>
+				)}
+			</div>
+		</div>
+
+		{
+			!t ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.status === 404 || res.status === 422 ? `No existe el tique ${folio}.` : res.mensaje}
+				</div>
+			) : (
+				<article class="mx-auto flex w-full max-w-lg flex-col gap-4">
+					<header class="text-center">
+						<p class="text-sm text-muted-foreground">Tique de venta</p>
+						<h1 class="text-2xl font-bold tabular-nums">Folio {t.folio}</h1>
+						<p class="text-sm text-muted-foreground">
+							{format(new Date(t.fecha), "d 'de' MMMM 'de' yyyy, HH:mm", { locale: es })}
+						</p>
+						<p class="text-sm text-muted-foreground">
+							Atendió {t.recepcionista}
+							{t.ventanilla != null && ` · ventanilla ${t.ventanilla}`}
+						</p>
+					</header>
+
+					{c && (nombreCliente || c.curp) && (
+						<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border p-3 text-sm">
+							{nombreCliente && (<><dt class="text-muted-foreground">Cliente</dt><dd>{nombreCliente}</dd></>)}
+							{c.curp && (<><dt class="text-muted-foreground">CURP</dt><dd class="font-mono">{c.curp}</dd></>)}
+							{c.telefono && (<><dt class="text-muted-foreground">Teléfono</dt><dd>{c.telefono}</dd></>)}
+						</dl>
+					)}
+
+					<table class="w-full text-sm">
+						<thead class="border-b text-left text-xs text-muted-foreground">
+							<tr>
+								<th class="py-2 font-medium">Cant.</th>
+								<th class="py-2 font-medium">Concepto</th>
+								<th class="py-2 text-right font-medium">P. unitario</th>
+								<th class="py-2 text-right font-medium">Importe</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y">
+							{t.conceptos.map((x) => (
+								<tr>
+									<td class="py-2 tabular-nums">{x.cantidad}</td>
+									<td class="py-2">
+										{x.concepto}
+										<span class="block text-xs text-muted-foreground">{x.tipo}</span>
+									</td>
+									<td class="py-2 text-right tabular-nums">{pesos(x.precioUnitario)}</td>
+									<td class="py-2 text-right tabular-nums">{pesos(x.importe)}</td>
+								</tr>
+							))}
+						</tbody>
+						<tfoot class="border-t-2">
+							<tr>
+								<td colspan="3" class="py-2 text-right font-semibold">Total</td>
+								<td class="py-2 text-right text-lg font-bold tabular-nums">{pesos(t.total)}</td>
+							</tr>
+						</tfoot>
+					</table>
+				</article>
+			)
+		}
+	</section>
+</LayoutRecepcion>

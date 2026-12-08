@@ -1,13 +1,14 @@
 ---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
 import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
-import CancelarPorDoctor from "@/components/empleado/recepcion/CancelarPorDoctor";
+import CancelarCita from "@/components/empleado/recepcion/CancelarCita";
 import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
 import { IconAlertTriangle, IconArrowLeft, IconMicroscope, IconVaccine } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
 import { LOGIN_EMPLEADO } from "@/lib/sesion";
-import { ESTADO, type CitaPaciente } from "@/lib/citas";
+import { ESTADO, porcentajeReembolso, type CitaPaciente } from "@/lib/citas";
 import { telefonoE164, type PerfilPaciente } from "@/lib/perfil";
 import { edad, type Estudio, type VacunaAplicada } from "@/lib/recepcion";
 
@@ -147,20 +148,24 @@ const tarjeta = "flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm";
 								))}
 							</div>
 							{estados.length > 1 && (
-								<form method="get" action="#citas">
-									<input type="hidden" name="vista" value={vista} />
-									<select
-										name="estado"
-										aria-label="Filtrar por estado"
-										onchange="this.form.submit()"
-										class="h-8 rounded-lg border bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-									>
-										<option value="">Todos los estados</option>
-										{estados.map((e) => (
-											<option value={e} selected={e === estadoFiltro}>{e}</option>
-										))}
-									</select>
-								</form>
+								<FormularioFiltros
+									client:load
+									autoEnviar
+									ancla="citas"
+									ocultos={{ vista }}
+									campos={[
+										{
+											tipo: "select",
+											name: "estado",
+											label: "Filtrar por estado",
+											ocultarEtiqueta: true,
+											valor: estadoFiltro,
+											todos: "Todos los estados",
+											className: "w-52",
+											opciones: estados.map((e) => ({ label: e, value: e })),
+										},
+									]}
+								/>
 							)}
 						</div>
 					</header>
@@ -185,11 +190,13 @@ const tarjeta = "flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm";
 									<div class="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
 										<EstadoCitaBadge estado={c.estado} />
 										{cancelable(c) && (
-											<CancelarPorDoctor
+											<CancelarCita
 												client:visible
 												idCita={c.idCita}
 												curp={perfil.curp}
 												pagada={c.estado === ESTADO.PAGADA}
+												importe={c.importe}
+												porcentajePaciente={porcentajeReembolso(c, ahora)}
 												resumen={`Cita con ${c.nombreDoctor} el ${fechaHora(c.fecha)}`}
 											/>
 										)}

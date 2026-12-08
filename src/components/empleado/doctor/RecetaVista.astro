@@ -12,7 +12,7 @@ const { receta } = Astro.props;
 const fecha = (f: string) => format(new Date(f), "d 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
 ---
 
-<section class="flex flex-col gap-5 rounded-xl border bg-card p-6 shadow-sm">
+<section class="flex flex-col gap-5 rounded-xl border bg-card p-6 shadow-sm print:border-0 print:p-0 print:shadow-none">
 	<header class="flex flex-wrap items-start justify-between gap-2">
 		<div>
 			<p class="text-sm font-medium text-primary">{receta.hospital}</p>

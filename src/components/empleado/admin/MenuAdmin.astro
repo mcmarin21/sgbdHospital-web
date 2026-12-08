@@ -1,0 +1,23 @@
+---
+import {
+	IconChartBar,
+	IconInbox,
+	IconUserCircle,
+	IconUsers,
+	IconUsersGroup,
+} from "@tabler/icons-react";
+import MenuSecciones from "@/components/empleado/MenuSecciones.astro";
+
+const BASE = "/empleado/admin";
+---
+
+<MenuSecciones
+	etiqueta="Secciones de administración"
+	secciones={[
+		{ texto: "Empleados", href: BASE, icono: IconUsersGroup, exacta: true, tambien: [`${BASE}/empleado`] },
+		{ texto: "Solicitudes", href: `${BASE}/solicitudes`, icono: IconInbox },
+		{ texto: "Pacientes", href: `${BASE}/pacientes`, icono: IconUsers },
+		{ texto: "Consultas", href: `${BASE}/consultas`, icono: IconChartBar },
+		{ texto: "Mi cuenta", href: `${BASE}/cuenta`, icono: IconUserCircle },
+	]}
+/>

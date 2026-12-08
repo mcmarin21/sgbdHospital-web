@@ -1,0 +1,168 @@
+---
+import FormularioFiltros from "@/components/core/forms/FormularioFiltros";
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
+import PestanasAlmacen from "@/components/empleado/recepcion/almacen/PestanasAlmacen.astro";
+import ProductoFormulario from "@/components/empleado/recepcion/almacen/ProductoFormulario";
+import { IconAlertTriangle, IconChevronRight } from "@tabler/icons-react";
+import { apiRequest, AUTH_COOKIE } from "@/lib/api";
+import { LOGIN_EMPLEADO } from "@/lib/sesion";
+import { pesos } from "@/lib/caja";
+import { TIPOS_PRODUCTO, type Producto } from "@/lib/almacen";
+
+const params = Astro.url.searchParams;
+const q = (params.get("q") ?? "").trim().slice(0, 50);
+const tipo = TIPOS_PRODUCTO.find((t) => t.nombre === params.get("tipo"))?.nombre ?? "";
+const soloAlerta = params.get("alerta") === "1";
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+
+const filtros = new URLSearchParams();
+if (tipo) filtros.set("tipo", tipo);
+if (soloAlerta) filtros.set("soloAlerta", "true");
+const res = await apiRequest<Producto[]>(`/v1/almacen/producto?${filtros}`, { token });
+if (res.status === 401) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect(LOGIN_EMPLEADO);
+}
+
+const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const palabras = normalizar(q).split(/\s+/).filter(Boolean);
+const productos = (res.data ?? [])
+	.filter((p) => palabras.every((w) => normalizar(`${p.nombre} ${p.fabricante} ${p.claveProducto}`).includes(w)))
+	.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+/** Enlace que conserva los filtros y cambia los indicados. */
+const con = (cambios: Record<string, string>) => {
+	const u = new URLSearchParams({ ...(q && { q }), ...(tipo && { tipo }), ...(soloAlerta && { alerta: "1" }), ...cambios });
+	for (const [k, v] of [...u]) if (!v) u.delete(k);
+	return u.size ? `?${u}` : Astro.url.pathname;
+};
+const chip = (activa: boolean) =>
+	activa
+		? "rounded-md bg-background px-3 py-1 text-sm font-medium shadow-sm"
+		: "rounded-md px-3 py-1 text-sm font-medium text-muted-foreground hover:text-foreground";
+---
+
+<LayoutRecepcion pagina="Almacén">
+	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
+		<header class="flex flex-col gap-4">
+			<div class="flex flex-wrap items-start justify-between gap-3">
+				<div>
+					<h1 class="text-2xl font-bold tracking-tight">Almacén</h1>
+					<p class="mt-1 text-sm text-muted-foreground">
+						Existencias de medicamentos, insumos y vacunas. Con 15 piezas o menos se pide surtido.
+					</p>
+				</div>
+				<ProductoFormulario client:load />
+			</div>
+			<PestanasAlmacen actual="inventario" />
+		</header>
+
+		<div class="flex flex-wrap items-center gap-3">
+			<div class="flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Tipo de producto">
+				<a href={con({ tipo: "" })} class={chip(!tipo)} aria-current={!tipo ? "page" : undefined}>Todos</a>
+				{
+					TIPOS_PRODUCTO.map((t) => (
+						<a href={con({ tipo: t.nombre })} class={chip(tipo === t.nombre)} aria-current={tipo === t.nombre ? "page" : undefined}>
+							{t.nombre}
+						</a>
+					))
+				}
+			</div>
+			<a
+				href={con({ alerta: soloAlerta ? "" : "1" })}
+				role="switch"
+				aria-checked={soloAlerta ? "true" : "false"}
+				class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+			>
+				<span class:list={["relative inline-flex h-[18.4px] w-8 shrink-0 items-center rounded-full transition-colors", soloAlerta ? "bg-primary" : "bg-input"]}>
+					<span class:list={["block size-4 rounded-full bg-background transition-transform", soloAlerta ? "translate-x-[calc(100%-2px)]" : "translate-x-px"]}></span>
+				</span>
+				Solo por surtir
+			</a>
+			<FormularioFiltros
+				client:load
+				role="search"
+				className="min-w-60 flex-1 flex-nowrap gap-2"
+				boton="Buscar"
+				botonVariante="outline"
+				ocultos={{ ...(tipo && { tipo }), ...(soloAlerta && { alerta: "1" }) }}
+				campos={[
+					{
+						tipo: "texto",
+						name: "q",
+						label: "Buscar producto",
+						ocultarEtiqueta: true,
+						valor: q,
+						icono: "buscar",
+						maxLength: 50,
+						placeholder: "Nombre, fabricante o clave",
+						className: "w-auto flex-1",
+					},
+				]}
+			/>
+		</div>
+
+		{
+			!res.ok ? (
+				<div class="flex items-center gap-2 text-sm text-destructive">
+					<IconAlertTriangle className="size-4" />
+					{res.mensaje}
+				</div>
+			) : productos.length === 0 ? (
+				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+					No hay productos con esos filtros.
+				</p>
+			) : (
+				<div class="overflow-x-auto rounded-lg border">
+					<table class="w-full text-sm">
+						<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
+							<tr>
+								<th class="p-3 font-medium">Producto</th>
+								<th class="p-3 font-medium">Tipo</th>
+								<th class="p-3 text-right font-medium">Precio</th>
+								<th class="p-3 text-right font-medium">Existencias</th>
+								<th class="p-3"><span class="sr-only">Ver</span></th>
+							</tr>
+						</thead>
+						<tbody class="divide-y">
+							{productos.map((p) => (
+								<tr class="transition-colors hover:bg-muted/50">
+									<td class="p-3">
+										<a href={`/empleado/recepcion/almacen/${p.claveProducto}`} class="font-medium hover:underline">
+											{p.nombre}
+										</a>
+										<p class="text-xs text-muted-foreground">
+											Clave {p.claveProducto} · {p.fabricante}
+										</p>
+									</td>
+									<td class="p-3">{p.tipoProducto}</td>
+									<td class="p-3 text-right tabular-nums">{pesos(p.precio)}</td>
+									<td class="p-3 text-right">
+										<span class:list={["font-medium tabular-nums", p.alertaSurtido && "text-destructive"]}>
+											{p.existencias}
+										</span>
+										<div class="flex flex-wrap justify-end gap-1 text-xs">
+											{p.idSolicitudPendiente ? (
+												<span class="text-muted-foreground">Surtido pedido: {p.cantidadSolicitada}</span>
+											) : p.alertaSurtido ? (
+												<span class="text-destructive">Pedir surtido</span>
+											) : null}
+											{p.piezasCaducadas > 0 && (
+												<span class="text-amber-700 dark:text-amber-400">{p.piezasCaducadas} caducadas</span>
+											)}
+										</div>
+									</td>
+									<td class="p-3">
+										<a href={`/empleado/recepcion/almacen/${p.claveProducto}`} aria-label={`Ver ${p.nombre}`}>
+											<IconChevronRight className="size-4 text-muted-foreground" />
+										</a>
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)
+		}
+	</section>
+</LayoutRecepcion>

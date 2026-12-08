@@ -1,0 +1,28 @@
+---
+import { IconAlertTriangle, IconStethoscope } from "@tabler/icons-react";
+import Pestanas from "@/components/empleado/recepcion/Pestanas.astro";
+
+interface Props {
+	actual: "doctores" | "emergencias";
+	/** Emergencias por resolver; null si no se pudieron consultar. */
+	pendientes: number | null;
+}
+
+const { actual, pendientes } = Astro.props;
+const BASE = "/empleado/recepcion/doctores";
+---
+
+<Pestanas
+	etiqueta="Doctores"
+	pestanas={[
+		{ texto: "Doctores", href: BASE, icono: IconStethoscope, activa: actual === "doctores" },
+		{
+			texto: "Emergencias",
+			href: `${BASE}/emergencias`,
+			icono: IconAlertTriangle,
+			activa: actual === "emergencias",
+			contador: pendientes,
+			tituloContador: `${pendientes} por resolver`,
+		},
+	]}
+/>

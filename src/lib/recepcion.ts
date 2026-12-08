@@ -29,14 +29,19 @@ export interface Estudio {
 	idEstudio: number;
 	curp: string;
 	persona: string;
+	pacienteRegistrado: boolean;
+	telefono: string | null;
 	estudio: string;
+	/** "Por realizar", "Listo para recoger", "Entregado" o "Destruido". */
 	estado: string;
 	fSolicitud: string;
+	cedulaProfesional: string | null;
 	doctor: string | null;
 	fRealizacion: string | null;
 	fDisponible: string | null;
 	fLimite: string | null;
 	fEntrega: string | null;
+	fDestruccion: string | null;
 	folio: number | null;
 }
 
