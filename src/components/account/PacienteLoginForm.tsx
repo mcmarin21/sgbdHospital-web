@@ -182,6 +182,19 @@ export default function PacienteLoginForm() {
                             Regístrate
                         </a>
                     </p>
+                    <p className="text-muted-foreground text-center text-sm">
+                        ¿Eres personal del hospital?{" "}
+                        <a
+                            href="/account/empleado/login"
+                            className={buttonVariants({
+                                variant: "link",
+                                size: "sm",
+                                className: "h-auto p-0",
+                            })}
+                        >
+                            Entra aquí
+                        </a>
+                    </p>
                 </footer>
             </form>
         </>

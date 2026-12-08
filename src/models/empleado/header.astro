@@ -1,0 +1,51 @@
+---
+import LogoutButton from "@/components/account/LogoutButton";
+import { IconCross } from "@tabler/icons-react";
+import { AUTH_COOKIE, leerToken } from "@/lib/api";
+import { inicioDe, LOGIN_EMPLEADO } from "@/lib/sesion";
+
+// El middleware ya garantizó que hay una sesión de empleado válida.
+const sesion = leerToken(Astro.cookies.get(AUTH_COOKIE)?.value);
+const PERFIL_TEXTO = {
+	PACIENTE: "Paciente",
+	DOCTOR: "Doctor",
+	RECEPCIONISTA: "Recepción",
+	ADMINISTRADOR: "Administración",
+} as const;
+---
+
+<header class="sticky top-0 z-50 border-b bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60">
+	<div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+		<a
+			href={sesion ? inicioDe(sesion.perfil) : "/"}
+			class="flex min-w-0 items-center gap-3"
+			aria-label="Hospital General Dr. Carlos Fernando Delgado Reyes"
+		>
+			<span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+				<IconCross className="size-5" fill="currentColor" />
+			</span>
+			<span class="hidden min-w-0 leading-tight sm:block">
+				<span class="block text-xs text-muted-foreground">
+					Hospital General
+				</span>
+				<span class="block truncate text-sm font-semibold sm:text-base">
+					Dr. Carlos Fernando Delgado Reyes
+				</span>
+			</span>
+		</a>
+
+		<div class="flex shrink-0 items-center gap-3">
+			{
+				sesion && (
+					<span class="text-right leading-tight">
+						<span class="block text-sm font-medium">{sesion.nombre}</span>
+						<span class="block text-xs text-muted-foreground">
+							{PERFIL_TEXTO[sesion.perfil]}
+						</span>
+					</span>
+				)
+			}
+			<LogoutButton client:load redirectTo={LOGIN_EMPLEADO} />
+		</div>
+	</div>
+</header>

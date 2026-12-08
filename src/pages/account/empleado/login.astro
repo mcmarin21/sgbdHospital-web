@@ -1,0 +1,10 @@
+---
+import CommonHead from "@/layouts/core/CommonHead.astro";
+import EmpleadoLoginForm from "@/components/account/EmpleadoLoginForm";
+---
+
+<CommonHead title={"Iniciar sesión | Personal"}>
+    <main class="h-dvh content-center px-4">
+        <EmpleadoLoginForm client:load />
+    </main>
+</CommonHead>
