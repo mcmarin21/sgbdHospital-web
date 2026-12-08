@@ -11,6 +11,45 @@ import Footer from "@/models/core/Footer.astro";
 import CitaPrevisualizacion from "@/components/citas/CitaPrevisualizacion.astro";
 import { buttonVariants } from "@/components/core/ui/button";
 import Header from "@/models/paciente/header.astro";
+import { apiRequest, AUTH_COOKIE, curpDelToken } from "@/lib/api";
+import type { CitaPaciente } from "@/lib/citas";
+
+// Obtener token y CURP del usuario
+const token = Astro.cookies.get(AUTH_COOKIE)?.value;
+const curp = curpDelToken(token);
+
+// Redirigir si no hay token o CURP
+if (!token || !curp) {
+	return Astro.redirect("/account/login");
+}
+
+// Obtener citas del servidor
+const res = await apiRequest<CitaPaciente[]>(`/v1/paciente/${curp}/cita`, { token });
+
+if (res.status === 401 || res.status === 403) {
+	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
+	return Astro.redirect("/account/login");
+}
+
+// Categorizar citas por estado
+const citasPorPagar: CitaPaciente[] = [];
+const citasProximas: CitaPaciente[] = [];
+const citasPasadas: CitaPaciente[] = [];
+
+const estadosPorPagar = new Set(["Pago pendiente", "Cancelada por falta de pago"]);
+const estadosProximas = new Set(["Pagada", "En atención"]);
+
+if (res.ok && res.data) {
+	for (const cita of res.data) {
+		if (estadosPorPagar.has(cita.estado)) {
+			citasPorPagar.push(cita);
+		} else if (estadosProximas.has(cita.estado)) {
+			citasProximas.push(cita);
+		} else {
+			citasPasadas.push(cita);
+		}
+	}
+}
 ---
 
 <CommonHead title="Paciente | Hospital">
@@ -35,7 +74,17 @@ import Header from "@/models/paciente/header.astro";
 					<h2 class="text-xl font-semibold">Citas por pagar</h2>
 				</header>
 				<main class="flex flex-col gap-2">
-					<!-- Lista de citas por pagar -->
+					{citasPorPagar.map((cita) => (
+						<CitaPrevisualizacion
+							id={cita.idCita}
+							doctorName={cita.nombreDoctor}
+							date={cita.fecha}
+							time={cita.fecha}
+							floor={cita.piso ?? 0}
+							roomNumber={cita.consultorio ?? 0}
+							specialty={cita.especialidad}
+						/>
+					))}
 				</main>
 			</section>
 
@@ -45,7 +94,17 @@ import Header from "@/models/paciente/header.astro";
 					<h2 class="text-xl font-semibold">Citas próximas</h2>
 				</header>
 				<main class="flex flex-col gap-2">
-					<!-- Lista de citas próximas -->
+					{citasProximas.map((cita) => (
+						<CitaPrevisualizacion
+							id={cita.idCita}
+							doctorName={cita.nombreDoctor}
+							date={cita.fecha}
+							time={cita.fecha}
+							floor={cita.piso ?? 0}
+							roomNumber={cita.consultorio ?? 0}
+							specialty={cita.especialidad}
+						/>
+					))}
 				</main>
 			</section>
 
@@ -55,7 +114,17 @@ import Header from "@/models/paciente/header.astro";
 					<h2 class="text-xl font-semibold">Citas pasadas</h2>
 				</header>
 				<main class="flex flex-col gap-2">
-					<!-- Lista de citas pasadas -->
+					{citasPasadas.map((cita) => (
+						<CitaPrevisualizacion
+							id={cita.idCita}
+							doctorName={cita.nombreDoctor}
+							date={cita.fecha}
+							time={cita.fecha}
+							floor={cita.piso ?? 0}
+							roomNumber={cita.consultorio ?? 0}
+							specialty={cita.especialidad}
+						/>
+					))}
 				</main>
 			</section>
 		</div>
