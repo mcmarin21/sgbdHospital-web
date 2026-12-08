@@ -1,0 +1,60 @@
+---
+import type { ComponentType } from "react";
+import { dentroDe } from "@/lib/sesion";
+
+export interface Seccion {
+	texto: string;
+	/** Sin href la sección todavía no existe ("Próximamente"). */
+	href?: string;
+	icono: ComponentType<{ className?: string }>;
+	/** Solo se marca en la ruta exacta (p. ej. el inicio de la sección). */
+	exacta?: boolean;
+	/** Otras rutas que también la marcan como activa. */
+	tambien?: string[];
+}
+
+interface Props {
+	etiqueta: string;
+	secciones: Seccion[];
+}
+
+const { etiqueta, secciones } = Astro.props;
+const ruta = Astro.url.pathname.replace(/\/$/, "") || "/";
+const activa = (s: Seccion) =>
+	!!s.href &&
+	((s.exacta ? ruta === s.href : dentroDe(ruta, s.href)) || !!s.tambien?.some((t) => dentroDe(ruta, t)));
+---
+
+<nav aria-label={etiqueta} class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 print:hidden">
+	<ul class="flex w-max gap-1 rounded-xl border bg-card p-1 shadow-sm">
+		{
+			secciones.map((s) => (
+				<li>
+					{s.href ? (
+						<a
+							href={s.href}
+							aria-current={activa(s) ? "page" : undefined}
+							class:list={[
+								"inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors",
+								activa(s)
+									? "bg-primary text-primary-foreground"
+									: "text-muted-foreground hover:bg-muted hover:text-foreground",
+							]}
+						>
+							<s.icono className="size-4" />
+							{s.texto}
+						</a>
+					) : (
+						<span
+							class="inline-flex cursor-not-allowed items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground/50"
+							title="Próximamente"
+						>
+							<s.icono className="size-4" />
+							{s.texto}
+						</span>
+					)}
+				</li>
+			))
+		}
+	</ul>
+</nav>

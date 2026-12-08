@@ -1,5 +1,5 @@
 ---
-import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import LayoutDoctor from "@/components/empleado/doctor/LayoutDoctor.astro";
 import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
 import { buttonVariants } from "@/components/core/ui/button";
 import { IconAlertTriangle, IconChevronLeft, IconChevronRight, IconStethoscope } from "@tabler/icons-react";
@@ -27,7 +27,7 @@ const enlaceDia = (d: Date) => `/empleado/doctor?fecha=${fechaIso(d)}`;
 const titulo = fecha === hoy ? "Hoy" : format(dia, "EEEE d 'de' MMMM", { locale: es });
 ---
 
-<SeccionEmpleado titulo="Doctor">
+<LayoutDoctor>
 	<section class="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
 		<header class="flex flex-wrap items-end justify-between gap-3">
 			<div>
@@ -96,4 +96,4 @@ const titulo = fecha === hoy ? "Hoy" : format(dia, "EEEE d 'de' MMMM", { locale:
 			)
 		}
 	</section>
-</SeccionEmpleado>
+</LayoutDoctor>

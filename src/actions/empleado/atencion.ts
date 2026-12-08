@@ -54,6 +54,31 @@ export const atencion = {
 		},
 	}),
 
+	/**
+	 * Doctor: corrige el historial del paciente que tiene en consulta. Alergias y enfermedades reemplazan
+	 * la lista completa (ids de los catálogos).
+	 */
+	actualizarHistorial: defineAction({
+		input: z.object({
+			curp: z.string().trim().length(18),
+			padecimientosPrevios: z.string().trim().max(500, "Escribe a lo más 500 caracteres"),
+			tipoSangre: z.string().max(3).nullable(),
+			alergias: z.array(z.number().int().positive()),
+			enfermedadesCronicas: z.array(z.number().int().positive()),
+		}),
+		handler: async ({ curp, tipoSangre, ...resto }, ctx): Promise<AtencionResponse> => {
+			const token = ctx.cookies.get(AUTH_COOKIE)?.value;
+			if (!token) return SESION_VENCIDA;
+			const res = await apiRequest(`/v1/paciente/${curp}/historial-medico`, {
+				method: "PATCH",
+				token,
+				// Sin tipo de sangre elegido no se toca el que tenga.
+				body: { ...resto, ...(tipoSangre && { tipoSangre }) },
+			});
+			return { error: !res.ok, mensaje: res.mensaje };
+		},
+	}),
+
 	/** Doctor: emite la receta; la cita pasa a "Atendida". La cédula sale del token, no del cliente. */
 	emitirReceta: defineAction({
 		input: consulta.extend({ idCita }),

@@ -1,0 +1,23 @@
+---
+import {
+	IconCalendarEvent,
+	IconCalendarOff,
+	IconHistory,
+	IconMicroscope,
+	IconUserCircle,
+} from "@tabler/icons-react";
+import MenuSecciones from "@/components/empleado/MenuSecciones.astro";
+
+const BASE = "/empleado/doctor";
+---
+
+<MenuSecciones
+	etiqueta="Secciones del doctor"
+	secciones={[
+		{ texto: "Agenda", href: BASE, icono: IconCalendarEvent, exacta: true, tambien: [`${BASE}/cita`] },
+		{ texto: "Estudios", icono: IconMicroscope },
+		{ texto: "Ausencias", icono: IconCalendarOff },
+		{ texto: "Historial de citas", icono: IconHistory },
+		{ texto: "Mi cuenta", icono: IconUserCircle },
+	]}
+/>

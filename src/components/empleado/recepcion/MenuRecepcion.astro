@@ -8,56 +8,20 @@ import {
 	IconUserCircle,
 	IconUsers,
 } from "@tabler/icons-react";
-import { dentroDe } from "@/lib/sesion";
+import MenuSecciones from "@/components/empleado/MenuSecciones.astro";
 
 const BASE = "/empleado/recepcion";
-
-/** Secciones de la recepción; las que no tienen `href` todavía no existen. */
-const SECCIONES = [
-	{ texto: "Citas de hoy", href: BASE, icono: IconCalendarEvent, exacta: true },
-	{ texto: "Pacientes", href: `${BASE}/pacientes`, icono: IconUsers },
-	{ texto: "Doctores", href: `${BASE}/doctores`, icono: IconStethoscope },
-	{ texto: "Caja", href: `${BASE}/caja`, icono: IconCashRegister },
-	{ texto: "Estudios", href: `${BASE}/estudios`, icono: IconMicroscope },
-	{ texto: "Almacén", href: `${BASE}/almacen`, icono: IconBuildingWarehouse },
-	{ texto: "Mi cuenta", href: `${BASE}/cuenta`, icono: IconUserCircle },
-];
-
-const ruta = Astro.url.pathname.replace(/\/$/, "") || "/";
-const activa = (s: (typeof SECCIONES)[number]) =>
-	!!s.href && (s.exacta ? ruta === s.href : dentroDe(ruta, s.href));
 ---
 
-<nav aria-label="Secciones de recepción" class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 print:hidden">
-	<ul class="flex w-max gap-1 rounded-xl border bg-card p-1 shadow-sm">
-		{
-			SECCIONES.map((s) => (
-				<li>
-					{s.href ? (
-						<a
-							href={s.href}
-							aria-current={activa(s) ? "page" : undefined}
-							class:list={[
-								"inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors",
-								activa(s)
-									? "bg-primary text-primary-foreground"
-									: "text-muted-foreground hover:bg-muted hover:text-foreground",
-							]}
-						>
-							<s.icono className="size-4" />
-							{s.texto}
-						</a>
-					) : (
-						<span
-							class="inline-flex cursor-not-allowed items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground/50"
-							title="Próximamente"
-						>
-							<s.icono className="size-4" />
-							{s.texto}
-						</span>
-					)}
-				</li>
-			))
-		}
-	</ul>
-</nav>
+<MenuSecciones
+	etiqueta="Secciones de recepción"
+	secciones={[
+		{ texto: "Citas de hoy", href: BASE, icono: IconCalendarEvent, exacta: true },
+		{ texto: "Pacientes", href: `${BASE}/pacientes`, icono: IconUsers },
+		{ texto: "Doctores", href: `${BASE}/doctores`, icono: IconStethoscope },
+		{ texto: "Caja", href: `${BASE}/caja`, icono: IconCashRegister },
+		{ texto: "Estudios", href: `${BASE}/estudios`, icono: IconMicroscope },
+		{ texto: "Almacén", href: `${BASE}/almacen`, icono: IconBuildingWarehouse },
+		{ texto: "Mi cuenta", href: `${BASE}/cuenta`, icono: IconUserCircle },
+	]}
+/>

@@ -1,0 +1,18 @@
+---
+import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import MenuDoctor from "@/components/empleado/doctor/MenuDoctor.astro";
+import { Toaster } from "@/components/core/ui/sonner";
+
+interface Props {
+	/** Nombre de la página para la pestaña, p. ej. "Estudios". Sin él es el inicio (agenda). */
+	pagina?: string;
+}
+
+const { pagina } = Astro.props;
+---
+
+<SeccionEmpleado titulo="Doctor" pestana={pagina ? `${pagina} · Doctor` : "Doctor"} bienvenida={!pagina}>
+	<MenuDoctor slot="menu" />
+	<slot />
+	<Toaster client:load position="top-center" richColors />
+</SeccionEmpleado>

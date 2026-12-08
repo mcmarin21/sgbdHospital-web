@@ -1,10 +1,10 @@
 ---
-import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import LayoutDoctor from "@/components/empleado/doctor/LayoutDoctor.astro";
 import HistorialPaciente from "@/components/empleado/doctor/HistorialPaciente.astro";
 import RecetaVista from "@/components/empleado/doctor/RecetaVista.astro";
 import FormularioConsulta from "@/components/empleado/doctor/FormularioConsulta";
+import EditarHistorial from "@/components/empleado/doctor/EditarHistorial";
 import EstadoCitaBadge from "@/components/citas/EstadoCitaBadge.astro";
-import { Toaster } from "@/components/core/ui/sonner";
 import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -15,6 +15,7 @@ import {
 	esFechaIso,
 	fechaIso,
 	type CitaPendiente,
+	type ElementoCatalogo,
 	type HistorialMedico,
 	type Receta,
 } from "@/lib/atencion";
@@ -33,6 +34,7 @@ const salir = () => {
 let cita: CitaPendiente | undefined;
 let historial: HistorialMedico | undefined;
 let receta: Receta | undefined;
+let catalogos: { alergias: ElementoCatalogo[]; enfermedades: ElementoCatalogo[]; sangre: string[] } | undefined;
 let problema: string | undefined;
 
 if (!Number.isInteger(idCita) || idCita <= 0) {
@@ -49,6 +51,19 @@ if (!Number.isInteger(idCita) || idCita <= 0) {
 		if (res.status === 401) return salir();
 		historial = res.data;
 		if (!res.ok) problema = res.mensaje;
+		// Catálogos públicos para corregir el historial.
+		const [alergias, enfermedades, sangre] = await Promise.all([
+			apiRequest<ElementoCatalogo[]>("/v1/alergia"),
+			apiRequest<ElementoCatalogo[]>("/v1/enfermedad-cronica"),
+			apiRequest<{ id: number; nombre: string }[]>("/v1/tipo-sangre"),
+		]);
+		if (alergias.ok && enfermedades.ok && sangre.ok) {
+			catalogos = {
+				alergias: alergias.data ?? [],
+				enfermedades: enfermedades.data ?? [],
+				sangre: (sangre.data ?? []).map((t) => t.nombre),
+			};
+		}
 	} else if (!cita) {
 		const res = await apiRequest<Receta>(`/v1/cita/${idCita}/receta`, { token });
 		if (res.status === 401) return salir();
@@ -58,7 +73,7 @@ if (!Number.isInteger(idCita) || idCita <= 0) {
 }
 ---
 
-<SeccionEmpleado titulo="Doctor">
+<LayoutDoctor pagina={cita?.nombrePaciente ?? "Consulta"}>
 	<div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
 		<a
 			href={volver}
@@ -87,7 +102,24 @@ if (!Number.isInteger(idCita) || idCita <= 0) {
 			</section>
 		)}
 
-		{historial && <HistorialPaciente historial={historial} />}
+		{historial && (
+			<HistorialPaciente historial={historial}>
+				{cita && catalogos && (
+					<EditarHistorial
+						slot="acciones"
+						client:load
+						curp={historial.curp}
+						padecimientosPrevios={historial.padecimientosPrevios}
+						tipoSangre={historial.tipoSangre}
+						alergias={historial.alergias.map((a) => a.id)}
+						enfermedadesCronicas={historial.enfermedadesCronicas.map((e) => e.id)}
+						catalogoAlergias={catalogos.alergias}
+						catalogoEnfermedades={catalogos.enfermedades}
+						tiposSangre={catalogos.sangre}
+					/>
+				)}
+			</HistorialPaciente>
+		)}
 
 		{cita && historial && (
 			<FormularioConsulta client:load idCita={cita.idCita} peso={historial.peso} estatura={historial.estatura} />
@@ -101,5 +133,4 @@ if (!Number.isInteger(idCita) || idCita <= 0) {
 
 		{receta && <RecetaVista receta={receta} />}
 	</div>
-	<Toaster client:load position="top-center" richColors />
-</SeccionEmpleado>
+</LayoutDoctor>
