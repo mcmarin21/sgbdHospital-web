@@ -1,7 +1,6 @@
 ---
-import SeccionEmpleado from "@/components/empleado/SeccionEmpleado.astro";
+import LayoutRecepcion from "@/components/empleado/recepcion/LayoutRecepcion.astro";
 import CitasDeHoy from "@/components/empleado/recepcion/CitasDeHoy";
-import { Toaster } from "@/components/core/ui/sonner";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { apiRequest, AUTH_COOKIE } from "@/lib/api";
 import { LOGIN_EMPLEADO } from "@/lib/sesion";
@@ -15,7 +14,7 @@ if (res.status === 401) {
 }
 ---
 
-<SeccionEmpleado titulo="Recepción">
+<LayoutRecepcion>
 	{
 		res.ok ? (
 			<CitasDeHoy client:load inicial={res.data ?? []} />
@@ -27,5 +26,4 @@ if (res.status === 401) {
 			</section>
 		)
 	}
-	<Toaster client:load position="top-center" richColors />
-</SeccionEmpleado>
+</LayoutRecepcion>

@@ -109,7 +109,12 @@ export default function CitasDeHoy({ inicial }: Props) {
 						<li key={c.idCita} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
 							<span className="w-14 text-lg font-semibold tabular-nums">{hora(c.fecha)}</span>
 							<div className="min-w-0 flex-1">
-								<p className="truncate font-medium">{c.nombrePaciente}</p>
+								<a
+									href={`/empleado/recepcion/pacientes/${c.curp}`}
+									className="block truncate font-medium hover:underline"
+								>
+									{c.nombrePaciente}
+								</a>
 								<p className="truncate text-xs text-muted-foreground">{c.curp}</p>
 							</div>
 							<div className="min-w-0 flex-1 text-sm">

@@ -36,6 +36,24 @@ export const atencion = {
 		},
 	}),
 
+	/**
+	 * Recepción: cancela en representación del doctor. La cita queda "Cancelada Doctor" y,
+	 * si estaba pagada, se reembolsa completa. Solo antes de que empiece.
+	 */
+	cancelarPorDoctor: defineAction({
+		input: z.object({ idCita, curp: z.string().trim().length(18) }),
+		handler: async ({ idCita, curp }, ctx): Promise<AtencionResponse> => {
+			const token = ctx.cookies.get(AUTH_COOKIE)?.value;
+			if (!token) return SESION_VENCIDA;
+			const res = await apiRequest(`/v1/cita/${idCita}/cancelacion`, {
+				method: "POST",
+				token,
+				body: { curp, origen: "DOCTOR" },
+			});
+			return { error: !res.ok, mensaje: res.mensaje };
+		},
+	}),
+
 	/** Doctor: emite la receta; la cita pasa a "Atendida". La cédula sale del token, no del cliente. */
 	emitirReceta: defineAction({
 		input: consulta.extend({ idCita }),
