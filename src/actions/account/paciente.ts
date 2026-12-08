@@ -121,6 +121,7 @@ export const paciente = {
 	logout: defineAction({
 		handler: async (_input, ctx) => {
 			ctx.cookies.delete("auth_token", { path: "/" });
+			ctx.cookies.delete{"curp", { path: "/" }}
 			return {
 				error: false,
 				mensaje: "Sesión cerrada correctamente.",
