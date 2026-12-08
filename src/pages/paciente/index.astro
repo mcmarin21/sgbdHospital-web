@@ -1,9 +1,10 @@
 ---
 import LogoutButton from "@/components/account/LogoutButton";
 import CommonHead from "@/layouts/core/CommonHead.astro";
-import { IconCalendarCheck, IconAlertTriangle, IconFilter, IconX } from "@tabler/icons-react";
+import { IconCalendarCheck, IconAlertTriangle } from "@tabler/icons-react";
 import Footer from "@/models/core/Footer.astro";
 import CitaPrevisualizacion from "@/components/citas/CitaPrevisualizacion.astro";
+import FiltrosCitas from "@/components/citas/FiltrosCitas";
 import { buttonVariants } from "@/components/core/ui/button";
 import Header from "@/models/paciente/header.astro";
 import { apiRequest, AUTH_COOKIE, curpDelToken } from "@/lib/api";
@@ -41,8 +42,6 @@ const res = await apiRequest<CitaPaciente[]>(`/v1/paciente/${curp}/cita${filtran
 	token,
 });
 const sinCitas = filtrando ? "No hay citas con estos filtros." : "No tienes citas aquí.";
-const claseFiltro =
-	"h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
 
 if (res.status === 401 || res.status === 403) {
 	Astro.cookies.delete(AUTH_COOKIE, { path: "/" });
@@ -94,35 +93,7 @@ if (res.ok && res.data) {
 			</section>
 
 			<!-- Filtros por fecha y estatus -->
-			<form method="get" class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4 shadow-sm">
-				<label class="flex flex-col gap-1 text-sm">
-					<span class="text-muted-foreground">Desde</span>
-					<input type="date" name="desde" value={desde} max={hasta || undefined} class={claseFiltro} />
-				</label>
-				<label class="flex flex-col gap-1 text-sm">
-					<span class="text-muted-foreground">Hasta</span>
-					<input type="date" name="hasta" value={hasta} min={desde || undefined} class={claseFiltro} />
-				</label>
-				<label class="flex flex-col gap-1 text-sm">
-					<span class="text-muted-foreground">Estatus</span>
-					<select name="estado" class={claseFiltro}>
-						<option value="">Todos</option>
-						{ESTATUS_CITA.map((e) => (
-							<option value={e} selected={e === estado}>{e}</option>
-						))}
-					</select>
-				</label>
-				<button type="submit" class={buttonVariants({ variant: "outline", size: "sm" })}>
-					<IconFilter />
-					Filtrar
-				</button>
-				{filtrando && (
-					<a href="/paciente" class={buttonVariants({ variant: "ghost", size: "sm" })}>
-						<IconX />
-						Quitar filtros
-					</a>
-				)}
-			</form>
+			<FiltrosCitas client:load desde={desde} hasta={hasta} estado={estado} />
 
 			{!res.ok && (
 				<p class="flex items-center gap-2 text-sm text-destructive">
