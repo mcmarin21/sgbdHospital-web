@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@astrojs/internal-helpers@0.14.0'
+  - '@astrojs/netlify@8.2.15'
